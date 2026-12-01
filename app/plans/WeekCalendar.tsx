@@ -99,7 +99,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
         <button type="button" onClick={() => setDraft({ weekday: today.getDay(), start: 600, end: 660, title: "", isPublic: false })}
           className="btn-primary">{ui("Add a class")}</button>
       </div>
-      <p className="muted">{ui("Drag on an empty time to add something busy. It repeats every week. Games you RSVP to on Sports show up here too.")}</p>
+      <p className="muted">{ui("Drag to add a weekly activity.")}</p>
 
       {draft && (
         <form onSubmit={save} className="card grid gap-3 p-5 sm:grid-cols-2">

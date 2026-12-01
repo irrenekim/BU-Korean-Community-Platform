@@ -15,7 +15,6 @@ export default function PlansPage() {
           </span>
           <div>
             <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{ui("Plans")}</h1>
-            <p className="mt-0.5 text-[15px] text-gray-600">{ui("Your week, your friends, and when everyone’s free.")}</p>
           </div>
         </header>
         <PlansTabs />
