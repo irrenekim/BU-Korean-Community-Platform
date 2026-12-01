@@ -22,7 +22,6 @@ export default function ThemePicker() {
     <section className="card space-y-5 p-5" aria-labelledby="appearance-heading">
       <div>
         <h2 id="appearance-heading" className="section-title">{ui("Appearance")}</h2>
-        <p className="muted mt-0.5">{ui("Saved on this device.")}</p>
       </div>
 
       <fieldset>

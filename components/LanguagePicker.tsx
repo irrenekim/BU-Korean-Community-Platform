@@ -14,7 +14,6 @@ export default function LanguagePicker() {
           <option value="ko" lang="ko">한국어</option>
         </select>
       </label>
-      <p className="muted" role="status">{t("Saved on this device. Posts, comments and anything you type stay in their original language.")}</p>
     </section>
   );
 }
