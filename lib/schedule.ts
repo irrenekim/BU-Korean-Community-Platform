@@ -9,16 +9,17 @@ export const DAY_END = 23 * 60;    // … to 11 PM
 export const EVENT_MINUTES = 120;  // sports events count as 2 hours busy
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export function minutesLabel(min: number) {
+export function minutesLabel(min: number, language: "en" | "ko" = "en") {
   const h = Math.floor(min / 60) % 24;
   const m = min % 60;
   const suffix = h < 12 ? "AM" : "PM";
   const h12 = h % 12 === 0 ? 12 : h % 12;
+  if (language === "ko") return `${h < 12 ? "오전" : "오후"} ${h12}${m ? `:${String(m).padStart(2, "0")}` : "시"}`;
   return m ? `${h12}:${String(m).padStart(2, "0")} ${suffix}` : `${h12} ${suffix}`;
 }
 
-export function rangeLabel(start: number, end: number) {
-  return `${minutesLabel(start)} – ${minutesLabel(end)}`;
+export function rangeLabel(start: number, end: number, language: "en" | "ko" = "en") {
+  return `${minutesLabel(start, language)} – ${minutesLabel(end, language)}`;
 }
 
 // Sunday 00:00 of the week containing `date`

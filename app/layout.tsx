@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
+import AppProviders from "@/components/AppProviders";
 import "./globals.css";
 import AppShell from "@/components/Navbar";
 import { ThemeSync } from "@/components/ThemePicker";
@@ -12,8 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ClerkProvider>
-      <html lang="en" className="h-full antialiased" data-theme="minimal" data-mode="light" suppressHydrationWarning>
+    <html lang="en" className="h-full antialiased" data-theme="minimal" data-mode="light" suppressHydrationWarning>
         <head>
           {/* Applies the saved theme before the page draws (no flash) */}
           <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
@@ -22,10 +21,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         </head>
         <body className="min-h-full bg-paper text-ink">
-          <ThemeSync />
-          <AppShell>{children}</AppShell>
+          <AppProviders>
+            <ThemeSync />
+            <AppShell>{children}</AppShell>
+          </AppProviders>
         </body>
-      </html>
-    </ClerkProvider>
+    </html>
   );
 }

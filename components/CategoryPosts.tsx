@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
@@ -26,18 +28,19 @@ type Post = {
 };
 
 export default function CategoryPosts({ slug }: { slug: CategorySlug }) {
+  const { t: ui } = useLanguage();
   const { isLoaded, session } = useSession();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return <p role="status" className="muted">Posts are unavailable while the database is being configured.</p>;
+    return <p role="status" className="muted">{ui("Posts are unavailable while the database is being configured.")}</p>;
   }
-  if (!isLoaded) return <p role="status" className="muted">Loading…</p>;
+  if (!isLoaded) return <p role="status" className="muted">{ui("Loading…")}</p>;
   if (!session) {
     return (
       <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <p className="font-semibold">Posts are for BU students</p>
-        <p className="muted">Log in with your @bu.edu email to read and write posts.</p>
+        <p className="font-semibold">{ui("Posts are for BU students")}</p>
+        <p className="muted">{ui("Log in with your @bu.edu email to read and write posts.")}</p>
         <SignInButton mode="modal">
-          <button className="btn-primary">Log in</button>
+          <button className="btn-primary">{ui("Log in")}</button>
         </SignInButton>
       </div>
     );
@@ -51,6 +54,7 @@ function SignedInPosts({ slug, userId, authorName }: {
   userId: string;
   authorName: string;
 }) {
+  const { t: ui, language, locale } = useLanguage();
   const supabase = useSupabase();
   const [posts, setPosts] = useState<Post[]>([]);
   const [page, setPage] = useState(0);
@@ -67,7 +71,7 @@ function SignedInPosts({ slug, userId, authorName }: {
     const abort = new AbortController();
     async function load() {
       try {
-        
+
 let query = supabase
   .from("posts")
   .select(
@@ -139,8 +143,8 @@ const { data, count, error } = await query
   const label = { academics: "Academics", sports: "Sports", housing: "Housing" }[slug];
 
   const filterPanel = (
-    <section className="card space-y-4 p-5" aria-label="More filters">
-      <h2 className="section-title">Narrow it down</h2>
+    <section className="card space-y-4 p-5" aria-label={ui("More filters")}>
+      <h2 className="section-title">{ui("Narrow it down")}</h2>
       <CategoryFilters slug={slug} value={filter} onChange={pickFilter} />
     </section>
   );
@@ -152,8 +156,7 @@ const { data, count, error } = await query
 
         {/* Phones/tablets: the detailed filters fold into a disclosure */}
         <details className="card p-0 xl:hidden [&[open]]:p-5">
-          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            More filters{filter && <span className="font-normal text-gray-500">: {filter}</span>}
+          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">{ui("More filters")}{filter && <span className="font-normal text-gray-500">: {filter}</span>}
           </summary>
           <div className="mt-2"><CategoryFilters slug={slug} value={filter} onChange={pickFilter} /></div>
         </details>
@@ -173,31 +176,29 @@ const { data, count, error } = await query
           <button type="button" onClick={() => { setEditor("new"); setNotice(""); }}
             className="card flex w-full items-center gap-3 p-3 pr-4 text-left transition hover:ring-gray-300">
             <Avatar name={authorName} />
-            <span className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-500">
-              Share something with {label}…
+            <span className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-500">{ui("Share something with {0}…", {0: ui(label)})}
             </span>
             <span className="hidden items-center gap-1 text-sm font-semibold text-brand sm:flex">
-              <Icon name="write" className="h-4 w-4" /> Post
-            </span>
+              <Icon name="write" className="h-4 w-4" />{ui("Post")}</span>
           </button>
         )}
-        {notice && <p role="status" className="rounded-2xl bg-green-50 px-4 py-2.5 text-sm font-medium text-green-800">{notice}</p>}
+        {notice && <p role="status" className="rounded-2xl bg-green-50 px-4 py-2.5 text-sm font-medium text-green-800">{ui(notice)}</p>}
 
         {/* Feed */}
         <section aria-labelledby="category-posts-heading">
           <div className="mb-2 flex items-baseline justify-between px-1">
             <h2 id="category-posts-heading" className="section-title">
-              {filter ? `Posts in ${filter}` : "Latest"}
+              {filter ? ui("Posts in {0}", { 0: filter }) : ui("Latest")}
             </h2>
-            {!loading && !loadError && <span className="muted">{total} {total === 1 ? "post" : "posts"}</span>}
+            {!loading && !loadError && <span className="muted">{ui("{0} posts", {0: total})}</span>}
           </div>
-          {loading ? <p role="status" className="muted px-1 py-6">Loading posts…</p> : loadError ? (
-            <p role="alert" className="px-1 text-brand">{loadError} <button onClick={refresh} className="underline">Retry</button></p>
+          {loading ? <p role="status" className="muted px-1 py-6">{ui("Loading posts…")}</p> : loadError ? (
+            <p role="alert" className="px-1 text-brand">{ui(loadError)} <button onClick={refresh} className="underline">{ui("Retry")}</button></p>
           ) : posts.length === 0 ? (
             <div className="card px-6 py-12 text-center">
-              <p className="font-semibold">{filter ? `Nothing in ${filter} yet` : "Nothing here yet"}</p>
-              <p className="muted mt-1">Start the conversation. Your post shows up here right away.</p>
-              <button type="button" onClick={() => setEditor("new")} className="btn-primary mt-4">Write a post</button>
+              <p className="font-semibold">{filter ? ui("Nothing in {0} yet", { 0: filter }) : ui("Nothing here yet")}</p>
+              <p className="muted mt-1">{ui("Start the conversation. Your post shows up here right away.")}</p>
+              <button type="button" onClick={() => setEditor("new")} className="btn-primary mt-4">{ui("Write a post")}</button>
             </div>
           ) : (
             <ul className="card divide-y divide-gray-100 overflow-hidden">
@@ -208,13 +209,13 @@ const { data, count, error } = await query
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="truncate text-sm">
-                          <span className="font-bold">{post.author_name || "BU student"}</span>
-                          <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString()}
-                            className="ml-2 text-gray-500">{timeAgo(post.created_at)}</time>
+                          <span className="font-bold">{post.author_name || ui("BU student")}</span>
+                          <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString(locale)}
+                            className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</time>
                         </p>
                         {post.author_id === userId && (
                           <button type="button" onClick={() => { setEditor(post); setNotice(""); }}
-                            className="ml-auto text-sm font-medium text-gray-500 hover:text-ink">Edit</button>
+                            className="ml-auto text-sm font-medium text-gray-500 hover:text-ink">{ui("Edit")}</button>
                         )}
                       </div>
                       {post.tag && <p className="mt-1"><span className="tag">{post.tag}</span></p>}
@@ -230,10 +231,10 @@ const { data, count, error } = await query
           )}
           {!loading && total > pageSize && (
             <div className="mt-4 flex items-center justify-between">
-              <button type="button" disabled={page === 0} onClick={() => changePage(page - 1)} className="btn-secondary">Newer</button>
-              <span className="muted">Page {page + 1} of {Math.ceil(total / pageSize)}</span>
+              <button type="button" disabled={page === 0} onClick={() => changePage(page - 1)} className="btn-secondary">{ui("Newer")}</button>
+              <span className="muted">{ui("Page {0} of {1}", {0: page + 1, 1: Math.ceil(total / pageSize)})}</span>
               <button type="button" disabled={(page + 1) * pageSize >= total} onClick={() => changePage(page + 1)}
-                className="btn-secondary">Older</button>
+                className="btn-secondary">{ui("Older")}</button>
             </div>
           )}
         </section>
@@ -245,8 +246,8 @@ const { data, count, error } = await query
           {filterPanel}
           {filter ? <FollowButton category={slug} filter={filter} /> : (
             <section className="card p-5">
-              <h2 className="section-title">Get notified</h2>
-              <p className="muted mt-1">Pick a filter, then follow it to get an email when someone posts there.</p>
+              <h2 className="section-title">{ui("Get notified")}</h2>
+              <p className="muted mt-1">{ui("Pick a filter, then follow it to get an email when someone posts there.")}</p>
             </section>
           )}
         </div>
@@ -263,6 +264,7 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  const { t: ui } = useLanguage();
   const supabase = useSupabase();
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -294,7 +296,7 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
           const { error: uploadError } = await supabase.storage.from(IMAGE_BUCKET).upload(path, image.file, {
             contentType: image.file.type, upsert: false,
           });
-          if (uploadError) throw new Error("사진 업로드에 실패했어요. 연결과 Storage 설정을 확인해 주세요.");
+          if (uploadError) throw new Error("Photo upload failed. Check your connection and Storage setup.");
           uploadedPath = path;
           uploads.current.set(image.id, path);
         }
@@ -327,29 +329,27 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
 
   return (
     <form onSubmit={save} className="card p-5 ring-2 ring-brand/20">
-      <h3 className="mb-4 text-lg font-semibold">{post ? "Edit your post" : "Create a post"}</h3>
+      <h3 className="mb-4 text-lg font-semibold">{post ? ui("Edit your post") : ui("Create a post")}</h3>
       <fieldset disabled={saving || processing} className="space-y-4">
-        <label className="block text-sm font-medium">Title
-          <input name="title" required maxLength={200} defaultValue={post?.title} className={inputClass} />
+        <label className="block text-sm font-medium">{ui("Title")}<input name="title" required maxLength={200} defaultValue={post?.title} className={inputClass} />
         </label>
         {slug === "academics" ? (
           <AcademicPicker initial={post?.tag ?? ""} inputClass={inputClass} />
         ) : (
-          <TagPicker slug={slug} label={tagLabel} initial={post?.tag ?? ""} inputClass={inputClass} />
+          <TagPicker slug={slug} label={ui(tagLabel)} initial={post?.tag ?? ""} inputClass={inputClass} />
         )}
-        <label className="block text-sm font-medium">Body
-          <textarea name="body" required rows={6} maxLength={20000} defaultValue={post?.body} className={inputClass} />
+        <label className="block text-sm font-medium">{ui("Body")}<textarea name="body" required rows={6} maxLength={20000} defaultValue={post?.body} className={inputClass} />
         </label>
         <PostImagePicker existing={imagePaths} pending={pendingImages} onExistingChange={setImagePaths}
           onPendingChange={setPendingImages} busy={processing || saving} onBusyChange={setProcessing} />
         <div className="flex gap-3">
           <button type="submit" className="btn-primary">
-            {saving ? "Saving…" : post ? "Save changes" : "Publish post"}
+            {saving ? ui("Saving…") : post ? ui("Save changes") : ui("Publish post")}
           </button>
-          <button type="button" onClick={onCancel} className="btn-secondary">Cancel</button>
+          <button type="button" onClick={onCancel} className="btn-secondary">{ui("Cancel")}</button>
         </div>
       </fieldset>
-      {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-red-700">{ui(error)}</p>}
     </form>
   );
 }
@@ -363,6 +363,7 @@ function TagPicker({ slug, label, initial, inputClass }: {
   initial: string;
   inputClass: string;
 }) {
+  const { t: ui } = useLanguage();
   const options: readonly string[] = FILTERS[slug].allOptions ?? FILTERS[slug].options;
   const startsListed = initial === "" || options.includes(initial);
   const [choice, setChoice] = useState(startsListed ? initial : "Other");
@@ -371,18 +372,17 @@ function TagPicker({ slug, label, initial, inputClass }: {
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium">{label}
+      <label className="block text-sm font-medium">{ui(label)}
         <select required value={choice} onChange={(event) => setChoice(event.target.value)}
           className={inputClass}>
-          <option value="" disabled>Choose {slug === "sports" ? "a sport" : "a neighborhood"}</option>
-          {options.map((option) => <option key={option} value={option}>{option}</option>)}
+          <option value="" disabled>{ui("Choose ")}{slug === "sports" ? ui("a sport") : ui("a neighborhood")}</option>
+          {options.map((option) => <option key={option} value={option}>{ui(option)}</option>)}
         </select>
       </label>
       {choice === "Other" && (
         <label className="block text-sm">
-          {slug === "sports" ? "Which sport?" : "Which neighborhood?"} (optional)
-          <input value={custom} maxLength={100} onChange={(event) => setCustom(event.target.value)}
-            placeholder={slug === "sports" ? "e.g. Table tennis" : "e.g. Somerville"} className={inputClass} />
+          {slug === "sports" ? ui("Which sport?") : ui("Which neighborhood?")}{ui("(optional)")}<input value={custom} maxLength={100} onChange={(event) => setCustom(event.target.value)}
+            placeholder={slug === "sports" ? ui("e.g. Table tennis") : ui("e.g. Somerville")} className={inputClass} />
         </label>
       )}
       <input type="hidden" name="tag" value={value} />
@@ -392,6 +392,7 @@ function TagPicker({ slug, label, initial, inputClass }: {
 
 // Academics: college → major → optional course, saved as "CAS · Economics · EC 101".
 function AcademicPicker({ initial, inputClass }: { initial: string; inputClass: string }) {
+  const { t: ui } = useLanguage();
   const parsed = parseAcademicTag(initial);
   const [college, setCollege] = useState(parsed.college);
   const [major, setMajor] = useState(parsed.major);
@@ -403,23 +404,20 @@ function AcademicPicker({ initial, inputClass }: { initial: string; inputClass: 
 
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      <label className="block text-sm font-medium">College
-        <select required value={college}
+      <label className="block text-sm font-medium">{ui("College")}<select required value={college}
           onChange={(event) => { setCollege(event.target.value); setMajor(""); }}
           className={inputClass}>
-          <option value="" disabled>Choose a college</option>
-          {COLLEGES.map((c) => <option key={c.code} value={c.code}>{c.code}: {c.name}</option>)}
+          <option value="" disabled>{ui("Choose a college")}</option>
+          {COLLEGES.map((c) => <option key={c.code} value={c.code}>{c.code}: {ui(c.name)}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium">Major
-        <select required value={major} disabled={!college}
+      <label className="block text-sm font-medium">{ui("Major")}<select required value={major} disabled={!college}
           onChange={(event) => setMajor(event.target.value)} className={inputClass}>
-          <option value="" disabled>Choose a major</option>
-          {majorsOf(college).map((m) => <option key={m} value={m}>{m}</option>)}
+          <option value="" disabled>{ui("Choose a major")}</option>
+          {majorsOf(college).map((m) => <option key={m} value={m}>{ui(m)}</option>)}
         </select>
       </label>
-      <label className="block text-sm font-medium">Course (optional)
-        <input value={course} maxLength={20} placeholder="e.g. EC 101"
+      <label className="block text-sm font-medium">{ui("Course (optional)")}<input value={course} maxLength={20} placeholder={ui("e.g. EC 101")}
           onChange={(event) => setCourse(event.target.value.replaceAll("·", ""))} className={inputClass} />
       </label>
       <input type="hidden" name="tag" value={value} />
@@ -431,6 +429,7 @@ const notSetUp = "Following isn't set up yet (run the new database file).";
 
 // "Follow Soccer": get an email when a new post matches this filter.
 function FollowButton({ category, filter }: { category: CategorySlug; filter: string }) {
+  const { t: ui } = useLanguage();
   const supabase = useSupabase();
   const [followId, setFollowId] = useState<number | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -470,12 +469,12 @@ function FollowButton({ category, filter }: { category: CategorySlug; filter: st
         aria-pressed={Boolean(followId)}
         className={`w-full ${followId ? "btn-secondary" : "btn-primary"}`}>
         <Icon name="bell" className="h-4 w-4" />
-        {followId ? `Following ${filter}` : `Follow ${filter}`}
+        {followId ? ui("Following {0}", { 0: filter }) : ui("Follow {0}", { 0: filter })}
       </button>
       <p className="muted">
-        {followId ? "We'll email you when a new post matches. Manage in My settings." : "Get an email when a new post matches this filter."}
+        {followId ? ui("We'll email you when a new post matches. Manage in My settings.") : ui("Get an email when a new post matches this filter.")}
       </p>
-      {error && <p role="alert" className="text-sm text-brand">{error}</p>}
+      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
     </div>
   );
 }

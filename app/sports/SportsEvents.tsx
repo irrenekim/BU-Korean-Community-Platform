@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useCallback, useEffect, useState } from "react";
 import { useSupabase } from "@/lib/supabase/client";
@@ -33,6 +35,7 @@ type EventList = {
 };
 
 export default function SportsEvents() {
+  const { t: ui } = useLanguage();
   const { isLoaded, session } = useSession();
   const configured = process.env.NEXT_PUBLIC_SUPABASE_URL &&
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -43,16 +46,16 @@ export default function SportsEvents() {
 
   return (
     <section className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="font-semibold">Sports events</p>
+      <p className="font-semibold">{ui("Sports events")}</p>
       {!configured ? (
-        <p className="muted">Sports events are unavailable while the database is being set up.</p>
+        <p className="muted">{ui("Sports events are unavailable while the database is being set up.")}</p>
       ) : !isLoaded ? (
-        <p role="status" className="muted">Checking sign-in…</p>
+        <p role="status" className="muted">{ui("Checking sign-in…")}</p>
       ) : (
         <>
-          <p className="muted">Log in with your @bu.edu email to see games, RSVP and join waitlists.</p>
+          <p className="muted">{ui("Log in with your @bu.edu email to see games, RSVP and join waitlists.")}</p>
           <SignInButton mode="modal">
-            <button type="button" className="btn-primary">Log in</button>
+            <button type="button" className="btn-primary">{ui("Log in")}</button>
           </SignInButton>
         </>
       )}
@@ -61,6 +64,7 @@ export default function SportsEvents() {
 }
 
 function SignedInSportsEvents({ userId }: { userId: string }) {
+  const { t: ui, language, locale } = useLanguage();
   const supabase = useSupabase();
   const [data, setData] = useState<EventList>();
   const [loadError, setLoadError] = useState(false);
@@ -141,30 +145,29 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label="Search events" type="search" placeholder="Search events" value={query}
+        <input aria-label={ui("Search events")} type="search" placeholder={ui("Search events")} value={query}
           onChange={(event) => setQuery(event.target.value)} className="input mt-0 w-full rounded-full sm:w-64" />
-        <select aria-label="Filter by sport" value={sport} onChange={(event) => setSport(event.target.value)}
+        <select aria-label={ui("Filter by sport")} value={sport} onChange={(event) => setSport(event.target.value)}
           className="input mt-0 w-auto rounded-full">
-          <option value="">All sports</option>
-          {sports.map((item) => <option key={item}>{item}</option>)}
+          <option value="">{ui("All sports")}</option>
+          {sports.map((item) => <option key={item} value={item}>{ui(item)}</option>)}
         </select>
         <SportsEventForm onCreated={() => { setNotice("Event created."); refresh(); }} />
       </div>
 
       <section className="space-y-4" aria-labelledby="upcoming-sports-events">
-        <h2 id="upcoming-sports-events" className="section-title px-1">Coming up</h2>
-        {notice && <p role="status" className="rounded-2xl bg-green-50 px-4 py-2.5 text-sm font-medium text-green-800">{notice}</p>}
+        <h2 id="upcoming-sports-events" className="section-title px-1">{ui("Coming up")}</h2>
+        {notice && <p role="status" className="rounded-2xl bg-green-50 px-4 py-2.5 text-sm font-medium text-green-800">{ui(notice)}</p>}
         {loadError && (
-          <p role="alert" className="text-brand">
-            Could not load sports events. <button type="button" onClick={refresh} className="underline">Retry</button>
+          <p role="alert" className="text-brand">{ui("Could not load sports events. ")}<button type="button" onClick={refresh} className="underline">{ui("Retry")}</button>
           </p>
         )}
-        {actionError && <p role="alert" className="text-brand">{actionError}</p>}
-        {!data && !loadError && <p role="status" className="muted">Loading sports events…</p>}
+        {actionError && <p role="alert" className="text-brand">{ui(actionError)}</p>}
+        {!data && !loadError && <p role="status" className="muted">{ui("Loading sports events…")}</p>}
         {data && events.length === 0 && (
           <div className="card px-6 py-10 text-center">
-            <p className="font-semibold">No upcoming events{query || sport ? " match your search" : " yet"}</p>
-            <p className="muted mt-1">Start one with “Create event”, or use Find a time to pick a date first.</p>
+            <p className="font-semibold">{query || sport ? ui("No matching upcoming events") : ui("No upcoming events yet")}</p>
+            <p className="muted mt-1">{ui("Start one with “Create event”, or use Find a time to pick a date first.")}</p>
           </div>
         )}
         <ul className="grid gap-4 md:grid-cols-2">
@@ -184,7 +187,7 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
                   <div className="flex items-start gap-4">
                     <div className="w-14 shrink-0 overflow-hidden rounded-2xl bg-gray-50 text-center ring-1 ring-gray-200">
                       <p className="bg-brand py-0.5 text-[11px] font-bold text-on-brand">
-                        {start.toLocaleDateString([], { month: "short" })}
+                        {start.toLocaleDateString(locale, { month: "short" })}
                       </p>
                       <p className="py-1 text-xl font-bold leading-none">{start.getDate()}</p>
                     </div>
@@ -192,14 +195,14 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="tag">{event.sport}</span>
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${open ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}>
-                          {open ? "Open" : "Closed"}
+                          {open ? ui("Open") : ui("Closed")}
                         </span>
-                        <span className="text-xs font-semibold text-gray-500">{dDay(event.starts_at)}</span>
+                        <span className="text-xs font-semibold text-gray-500">{dDay(event.starts_at, language)}</span>
                       </div>
                       <h3 className="mt-1 break-words text-lg font-semibold">{event.title}</h3>
                       <p className="text-sm text-gray-600">
                         <span className="inline-flex items-center gap-1"><Icon name="clock" className="h-4 w-4" />
-                          <time dateTime={event.starts_at}>{start.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}</time></span>
+                          <time dateTime={event.starts_at}>{start.toLocaleString(locale, { weekday: "short", hour: "numeric", minute: "2-digit" })}</time></span>
                         <span className="ml-3 inline-flex items-center gap-1"><Icon name="pin" className="h-4 w-4" />{event.location}</span>
                       </p>
                     </div>
@@ -207,8 +210,8 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
                   <p className="break-words whitespace-pre-wrap text-sm text-gray-700">{event.description}</p>
                   <div aria-live="polite">
                     <div className="flex justify-between text-xs text-gray-600">
-                      <span>{event.attending_count}/{event.capacity} going</span>
-                      {event.waitlist_count > 0 && <span>{event.waitlist_count} on waitlist</span>}
+                      <span>{event.attending_count}/{event.capacity}{ui("going")}</span>
+                      {event.waitlist_count > 0 && <span>{event.waitlist_count}{ui("on waitlist")}</span>}
                     </div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-gray-100">
                       <div className={`h-full rounded-full ${full ? "bg-amber-500" : "bg-green-600"}`}
@@ -217,7 +220,7 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
                   </div>
                   {registration && (
                     <p className="text-sm font-medium text-green-800">
-                      {registration === "attending" ? "You’re going" : "You’re on the waitlist"}
+                      {registration === "attending" ? ui("You’re going") : ui("You’re on the waitlist")}
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
@@ -225,12 +228,12 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
                       <button type="button" disabled={busy}
                         onClick={() => void changeRegistration(event, registration ? "cancel" : "join")}
                         className={registration ? "btn-secondary" : "btn-primary"}>
-                        {registration ? "Cancel RSVP" : full ? "Join waitlist" : "RSVP"}
+                        {registration ? ui("Cancel RSVP") : full ? ui("Join waitlist") : ui("RSVP")}
                       </button>
                     )}
                     {open && event.organizer_id === userId && (
                       <button type="button" disabled={busy} onClick={() => void changeRegistration(event, "close")}
-                        className="btn-secondary">Close registration</button>
+                        className="btn-secondary">{ui("Close registration")}</button>
                     )}
                   </div>
                   <AddToCalendar event={{

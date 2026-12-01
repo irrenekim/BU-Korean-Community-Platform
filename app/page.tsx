@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import Link from "next/link";
 import { SignInButton, SignUpButton, useSession } from "@clerk/nextjs";
 import { categories } from "@/lib/categories";
@@ -16,11 +18,12 @@ const samples = [
 ];
 
 export default function HomePage() {
+  const { t: ui, language } = useLanguage();
   const { isLoaded, session } = useSession();
   const configured = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (isLoaded && session && configured) {
-    const firstName = session.user.firstName || session.user.fullName?.split(" ")[0] || "there";
+    const firstName = session.user.firstName || session.user.fullName?.split(" ")[0] || ui("BU student");
     return (
       <main className="px-4 py-6 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-[960px]">
@@ -34,26 +37,22 @@ export default function HomePage() {
     <main className="px-4 py-8 lg:px-8 lg:py-14">
       <div className="mx-auto grid max-w-[960px] items-center gap-10 md:grid-cols-[1.1fr_1fr]">
         <div>
-          <h1 className="text-[40px] font-extrabold leading-[1.1] tracking-tight sm:text-[52px]">
-            Where BU Korean<br />students connect
-          </h1>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-gray-600">
-            Study groups, pickup games and sublets from Korean students at Boston University, in one feed instead of twenty group chats.
-          </p>
+          <h1 className="text-[40px] font-extrabold leading-[1.1] tracking-tight sm:text-[52px]">{ui("Where BU Korean")}<br />{ui("students connect")}</h1>
+          <p className="mt-4 max-w-md text-lg leading-relaxed text-gray-600">{ui("Study groups, pickup games and sublets from Korean students at Boston University, in one feed instead of twenty group chats.")}</p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <SignUpButton mode="modal"><button className="btn-primary home-auth-button px-6 py-3 text-base">Join with @bu.edu</button></SignUpButton>
-            <SignInButton mode="modal"><button className="btn-secondary home-auth-button px-6 py-3 text-base">Log in</button></SignInButton>
+            <SignUpButton mode="modal"><button className="btn-primary home-auth-button px-6 py-3 text-base">{ui("Join with @bu.edu")}</button></SignUpButton>
+            <SignInButton mode="modal"><button className="btn-secondary home-auth-button px-6 py-3 text-base">{ui("Log in")}</button></SignInButton>
           </div>
-          <p className="mt-4 text-sm text-gray-500">Only verified BU emails can join.</p>
+          <p className="mt-4 text-sm text-gray-500">{ui("Only verified BU emails can join.")}</p>
         </div>
 
         {/* What the feed looks like */}
-        <div aria-label="Example posts" className="overflow-hidden rounded-lg bg-white divide-y divide-gray-100">
+        <div aria-label={ui("Example posts")} className="overflow-hidden rounded-lg bg-white divide-y divide-gray-100">
           {samples.map((post) => (
             <div key={post.title} className="flex gap-3 px-5 py-4">
               <Avatar name={post.name} />
               <div className="min-w-0">
-                <p className="text-sm"><span className="font-bold">{post.name}</span><span className="ml-2 text-gray-500">{post.when}</span></p>
+                <p className="text-sm"><span className="font-bold">{post.name}</span><span className="ml-2 text-gray-500">{language === "ko" ? post.when.replace("m", "분 전").replace("h", "시간 전") : post.when}</span></p>
                 <p className="mt-1"><span className="tag">{post.tag}</span></p>
                 <p className="mt-1.5 font-bold leading-snug">{post.title}</p>
               </div>
@@ -69,8 +68,8 @@ export default function HomePage() {
               <Icon name={cat.slug} className="h-6 w-6" />
             </span>
             <span>
-              <span className="block font-bold group-hover:underline">{cat.label}</span>
-              <span className="mt-0.5 block text-sm text-gray-600">{cat.description.split(" — ")[0]}</span>
+              <span className="block font-bold group-hover:underline">{ui(cat.label)}</span>
+              <span className="mt-0.5 block text-sm text-gray-600">{ui(cat.description.split(" — ")[0])}</span>
             </span>
           </Link>
         ))}

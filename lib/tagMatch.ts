@@ -1,5 +1,6 @@
 // Does a post's tag match a filter? Same rules as the filter on each tab,
 // used to decide who gets a "new post" email.
+import { translate, type Language } from "@/lib/i18n";
 import type { CategorySlug } from "@/lib/categories";
 import { COLLEGES, SEP } from "@/lib/academics";
 import { FILTERS } from "@/lib/tagOptions";
@@ -24,7 +25,7 @@ export function tagMatchesFilter(category: CategorySlug, filter: string, tag: st
 }
 
 // How a filter is shown to people, e.g. "Soccer" or "CAS · Economics".
-export function describeFollow(category: CategorySlug, filter: string) {
+export function describeFollow(category: CategorySlug, filter: string, language: Language = "en") {
   const tab = { academics: "Academics", sports: "Sports", housing: "Housing" }[category];
-  return `${tab}: ${filter}`;
+  return `${translate(language, tab)}: ${filter}`;
 }

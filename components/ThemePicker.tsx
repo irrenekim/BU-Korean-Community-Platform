@@ -1,11 +1,14 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { useEffect, useSyncExternalStore } from "react";
 import { THEMES, applyTheme, saveTheme, savedMode, savedTheme, type ModeChoice, type ThemeId } from "@/lib/theme";
 
 // My settings → Appearance: pick a color theme and light / dark mode.
 // Saved in this browser, so it works even before logging in.
 export default function ThemePicker() {
+  const { t: ui } = useLanguage();
   // Read the saved choice in the browser only (the server can't see it)
   const theme = useSyncExternalStore(subscribe, savedTheme, () => "minimal" as ThemeId);
   const mode = useSyncExternalStore(subscribe, savedMode, () => "system" as ModeChoice);
@@ -18,26 +21,26 @@ export default function ThemePicker() {
   return (
     <section className="card space-y-5 p-5" aria-labelledby="appearance-heading">
       <div>
-        <h2 id="appearance-heading" className="section-title">Appearance</h2>
-        <p className="muted mt-0.5">Saved on this device.</p>
+        <h2 id="appearance-heading" className="section-title">{ui("Appearance")}</h2>
+        <p className="muted mt-0.5">{ui("Saved on this device.")}</p>
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Mode</legend>
+        <legend className="mb-2 text-sm font-semibold">{ui("Mode")}</legend>
         <div className="inline-flex rounded-full bg-gray-100 p-1">
           {([["light", "Light"], ["dark", "Dark"], ["system", "Match my device"]] as const).map(([id, label]) => (
             <button key={id} type="button" aria-pressed={mode === id} onClick={() => choose(theme, id)}
               className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
                 mode === id ? "bg-white text-ink shadow-sm" : "text-gray-500 hover:text-ink"
               }`}>
-              {label}
+              {ui(label)}
             </button>
           ))}
         </div>
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Color</legend>
+        <legend className="mb-2 text-sm font-semibold">{ui("Color")}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {THEMES.map((option) => {
             const [paper, accent, soft] = option.swatch;
@@ -57,7 +60,7 @@ export default function ThemePicker() {
                   </span>
                   <span className="mx-2.5 mb-2.5 block h-4 w-12 rounded-full" style={{ background: accent }} />
                 </span>
-                <span className="mt-1.5 block px-0.5 text-sm font-semibold">{option.name}</span>
+                <span className="mt-1.5 block px-0.5 text-sm font-semibold">{ui(option.name)}</span>
               </button>
             );
           })}
@@ -75,6 +78,7 @@ function subscribe(callback: () => void) {
 
 // Keeps "Match my device" in sync if the phone/laptop switches between light and dark.
 export function ThemeSync() {
+
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const update = () => { if (savedMode() === "system") applyTheme(savedTheme(), "system"); };

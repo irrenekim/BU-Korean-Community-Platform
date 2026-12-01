@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import CategoryPosts from "@/components/CategoryPosts";
@@ -17,6 +19,7 @@ const tabs: { id: "events" | "find-a-time" | "posts"; label: string; icon: IconN
 type TabId = (typeof tabs)[number]["id"];
 
 export default function SportsTabs() {
+  const { t: ui } = useLanguage();
   const [tab, setTab] = useState<TabId>("events");
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function SportsTabs() {
 
   return (
     <div>
-      <div role="tablist" aria-label="Sports sections" className="flex gap-6 border-b border-gray-200">
+      <div role="tablist" aria-label={ui("Sports sections")} className="flex gap-6 border-b border-gray-200">
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`} onClick={() => choose(t.id)}
@@ -44,7 +47,7 @@ export default function SportsTabs() {
               tab === t.id ? "border-brand font-bold text-ink" : "border-transparent font-medium text-gray-500 hover:text-ink"
             }`}>
             <Icon name={t.icon} className="h-[18px] w-[18px]" />
-            {t.label}
+            {ui(t.label)}
           </button>
         ))}
       </div>
@@ -59,13 +62,14 @@ export default function SportsTabs() {
 }
 
 function PollsTab() {
+  const { t: ui } = useLanguage();
   const { isLoaded, session } = useSession();
-  if (!isLoaded) return <p role="status" className="muted">Loading…</p>;
+  if (!isLoaded) return <p role="status" className="muted">{ui("Loading…")}</p>;
   if (!session) {
     return (
       <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <p className="font-semibold">Log in to find a time with other students</p>
-        <SignInButton mode="modal"><button className="btn-primary">Log in</button></SignInButton>
+        <p className="font-semibold">{ui("Log in to find a time with other students")}</p>
+        <SignInButton mode="modal"><button className="btn-primary">{ui("Log in")}</button></SignInButton>
       </div>
     );
   }

@@ -1,9 +1,13 @@
+"use client";
+
+import { useLanguage } from "@/components/LanguageProvider";
 import { useState, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 
 export const sports = ["Soccer", "Basketball", "Volleyball", "Tennis", "Running", "Other"];
 
 export default function SportsEventForm({ onCreated }: { onCreated: () => void }) {
+  const { t: ui } = useLanguage();
   const supabase = useSupabase();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -51,40 +55,30 @@ export default function SportsEventForm({ onCreated }: { onCreated: () => void }
   return (
     <details className="group sm:ml-auto [&[open]]:ml-0 [&[open]]:basis-full [&[open]]:rounded-2xl [&[open]]:border [&[open]]:border-gray-200 [&[open]]:bg-white [&[open]]:p-5 [&[open]]:shadow-sm">
       <summary className="btn-primary cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-        <span className="group-open:hidden">Create event</span>
-        <span className="hidden group-open:inline">Close</span>
+        <span className="group-open:hidden">{ui("Create event")}</span>
+        <span className="hidden group-open:inline">{ui("Close")}</span>
       </summary>
       <form onSubmit={createEvent}>
         <fieldset disabled={saving} className="mt-4 grid gap-3 text-sm font-medium sm:grid-cols-2">
-          <label>Title <input name="title" required maxLength={100} className={inputClass} /></label>
-          <label>
-            Sport
-            <select name="sport" className={inputClass}>
-              {sports.map((sport) => <option key={sport}>{sport}</option>)}
+          <label>{ui("Title ")}<input name="title" required maxLength={100} className={inputClass} /></label>
+          <label>{ui("Sport")}<select name="sport" className={inputClass}>
+              {sports.map((sport) => <option key={sport} value={sport}>{ui(sport)}</option>)}
             </select>
           </label>
-          <label>
-            Date and time (your local time)
-            <input name="starts_at" type="datetime-local" required className={inputClass} />
+          <label>{ui("Date and time (your local time)")}<input name="starts_at" type="datetime-local" required className={inputClass} />
           </label>
-          <label>Location <input name="location" required maxLength={160} className={inputClass} /></label>
-          <label>
-            Capacity
-            <input name="capacity" type="number" required min={1} max={1000} className={inputClass} />
+          <label>{ui("Location ")}<input name="location" required maxLength={160} className={inputClass} /></label>
+          <label>{ui("Capacity")}<input name="capacity" type="number" required min={1} max={1000} className={inputClass} />
           </label>
-          <label>
-            Photo URL (optional)
-            <input name="photo_url" type="url" maxLength={2048} placeholder="https://" className={inputClass} />
+          <label>{ui("Photo URL (optional)")}<input name="photo_url" type="url" maxLength={2048} placeholder={ui("https://")} className={inputClass} />
           </label>
-          <label className="sm:col-span-2">
-            Description
-            <textarea name="description" required maxLength={2000} rows={3} className={inputClass} />
+          <label className="sm:col-span-2">{ui("Description")}<textarea name="description" required maxLength={2000} rows={3} className={inputClass} />
           </label>
           <button className="btn-primary justify-self-start" type="submit">
-            {saving ? "Creating…" : "Create event"}
+            {saving ? ui("Creating…") : ui("Create event")}
           </button>
         </fieldset>
-        {error && <p role="alert" className="mt-2 text-sm text-brand">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-brand">{ui(error)}</p>}
       </form>
     </details>
   );

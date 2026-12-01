@@ -1,11 +1,13 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { useEffect, useMemo, useState } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 import AddToCalendar from "@/components/AddToCalendar";
 import Avatar from "@/components/Avatar";
 import {
-  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, addDays, freeSlots, mergeBusy, rangeLabel, sameDay, type Block,
+  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, minutesLabel, addDays, freeSlots, mergeBusy, rangeLabel, sameDay, type Block,
 } from "@/lib/schedule";
 import type { Friend, MyEvent } from "./usePlans";
 
@@ -20,6 +22,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
   friends: Friend[];
   onAddFriends: () => void;
 }) {
+  const { t: ui, language, locale } = useLanguage();
   const supabase = useSupabase();
   const [picked, setPicked] = useState<string[]>([]);
   const [minutes, setMinutes] = useState(60);
@@ -60,7 +63,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
 
   const me: Person = {
     id: "me",
-    name: "You",
+    name: ui("You"),
     busy: [
       ...blocks.filter((b) => b.weekday === day.getDay()).map((b) => ({ start: b.start_min, end: b.end_min, label: b.title })),
       ...events.filter((e) => sameDay(new Date(e.starts_at), day)).map((e) => {
@@ -72,7 +75,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
   };
   const people: Person[] = [me, ...picked.map((id) => {
     const f = friends.find((x) => x.friend_id === id);
-    return { id, name: f?.display_name || f?.username || "Friend", busy: friendBusy[id] ?? [] };
+    return { id, name: f?.display_name || f?.username || ui("Friend"), busy: friendBusy[id] ?? [] };
   })];
 
   const now = new Date();
@@ -83,9 +86,9 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
   if (friends.length === 0) {
     return (
       <div className="card px-6 py-12 text-center">
-        <p className="font-semibold">Add a friend first</p>
-        <p className="muted mt-1">Once they accept, you can see when you’re both free.</p>
-        <button type="button" onClick={onAddFriends} className="btn-primary mt-4">Add friends</button>
+        <p className="font-semibold">{ui("Add a friend first")}</p>
+        <p className="muted mt-1">{ui("Once they accept, you can see when you’re both free.")}</p>
+        <button type="button" onClick={onAddFriends} className="btn-primary mt-4">{ui("Add friends")}</button>
       </div>
     );
   }
@@ -94,7 +97,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
     <div className="space-y-5">
       <div className="card space-y-4 p-5">
         <div>
-          <p className="mb-2 text-sm font-semibold">With</p>
+          <p className="mb-2 text-sm font-semibold">{ui("With")}</p>
           <div className="flex flex-wrap gap-2">
             {friends.map((f) => {
               const on = picked.includes(f.friend_id);
@@ -111,23 +114,23 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
         </div>
         <div className="flex flex-wrap gap-6">
           <div>
-            <p className="mb-2 text-sm font-semibold">How long</p>
+            <p className="mb-2 text-sm font-semibold">{ui("How long")}</p>
             <div className="inline-flex rounded-full bg-gray-100 p-1">
               {DURATIONS.map((d) => (
                 <button key={d} type="button" aria-pressed={minutes === d} onClick={() => { setMinutes(d); setChosen(null); }}
                   className={`rounded-full px-3.5 py-1 text-sm font-semibold ${minutes === d ? "bg-white text-ink shadow-sm" : "text-gray-500"}`}>
-                  {d < 60 ? `${d}m` : `${d / 60}h`}
+                  {d < 60 ? ui("{0}m", { 0: d }) : ui("{0}h", { 0: d / 60 })}
                 </button>
               ))}
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="mb-2 text-sm font-semibold">Day</p>
+            <p className="mb-2 text-sm font-semibold">{ui("Day")}</p>
             <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
               {Array.from({ length: 7 }, (_, i) => addDays(new Date(), i)).map((d, i) => (
                 <button key={i} type="button" aria-pressed={dayOffset === i} onClick={() => { setDayOffset(i); setChosen(null); }}
                   className={`chip shrink-0 flex-col px-3 py-1 leading-tight ${dayOffset === i ? "chip-on" : ""}`}>
-                  <span className="text-[11px] opacity-70">{i === 0 ? "Today" : WEEKDAYS[d.getDay()]}</span>
+                  <span className="text-[11px] opacity-70">{i === 0 ? ui("Today") : ui(WEEKDAYS[d.getDay()])}</span>
                   <span className="font-bold">{d.getDate()}</span>
                 </button>
               ))}
@@ -136,14 +139,14 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-brand">{error}</p>}
+      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         <section className="card p-5">
-          <h2 className="section-title">{picked.length ? "Everyone’s free" : "You’re free"}</h2>
-          <p className="muted">{day.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}</p>
+          <h2 className="section-title">{picked.length ? ui("Everyone’s free") : ui("You’re free")}</h2>
+          <p className="muted">{day.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric" })}</p>
           {slots.length === 0 ? (
-            <p className="mt-3 text-sm">No {minutes < 60 ? `${minutes}-minute` : `${minutes / 60}-hour`} gap that works for everyone. Try another day or a shorter time.</p>
+            <p className="mt-3 text-sm">{ui("No {0} gap that works for everyone. Try another day or a shorter time.", {0: minutes < 60 ? ui("{0}-minute", {0: minutes}) : ui("{0}-hour", {0: minutes / 60})})}</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {slots.map((slot) => {
@@ -154,8 +157,8 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
                     <button type="button" aria-pressed={active} onClick={() => setChosen(pick)}
                       className={`flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-left text-sm transition ${
                         active ? "bg-ink text-paper" : "bg-gray-50 hover:bg-gray-100"}`}>
-                      <span className="font-semibold">{rangeLabel(slot.start, slot.end)}</span>
-                      <span className={active ? "opacity-70" : "text-gray-500"}>{Math.floor((slot.end - slot.start) / 60)}h{(slot.end - slot.start) % 60 ? ` ${(slot.end - slot.start) % 60}m` : ""} open</span>
+                      <span className="font-semibold">{rangeLabel(slot.start, slot.end, language)}</span>
+                      <span className={active ? "opacity-70" : "text-gray-500"}>{ui("{0}h{1} open", {0: Math.floor((slot.end - slot.start) / 60), 1: (slot.end - slot.start) % 60 ? ui(" {0}m", {0: (slot.end - slot.start) % 60}) : ""})}</span>
                     </button>
                   </li>
                 );
@@ -164,10 +167,10 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
           )}
           {chosen && (
             <div className="mt-4 space-y-2 rounded-2xl bg-brand-soft p-4">
-              <p className="text-sm font-bold text-brand-dark">New plan · {rangeLabel(chosen.start, chosen.end)}</p>
-              <p className="text-sm text-gray-700">With {people.slice(1).map((p) => p.name).join(", ") || "just you"}</p>
+              <p className="text-sm font-bold text-brand-dark">{ui("New plan · ")}{rangeLabel(chosen.start, chosen.end, language)}</p>
+              <p className="text-sm text-gray-700">{ui("With ")}{people.slice(1).map((p) => p.name).join(", ") || ui("just you")}</p>
               <AddToCalendar event={{
-                title: `Plan with ${people.slice(1).map((p) => p.name).join(", ") || "friends"}`,
+                title: ui("Plan with {0}", {0: people.slice(1).map((p) => p.name).join(", ") || ui("Friends")}),
                 start: new Date(day.getTime() + chosen.start * 60_000).toISOString(),
                 durationMinutes: minutes,
               }} />
@@ -179,27 +182,27 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
         <section className="card overflow-x-auto p-5">
           <div className="min-w-[520px] space-y-2">
             <div className="ml-30 flex justify-between text-[11px] text-gray-400">
-              {[8, 11, 14, 17, 20, 23].map((h) => <span key={h}>{h > 12 ? h - 12 : h}{h >= 12 ? "pm" : "am"}</span>)}
+              {[8, 11, 14, 17, 20, 23].map((h) => <span key={h}>{minutesLabel(h * 60, language)}</span>)}
             </div>
             {people.map((p) => (
               <Row key={p.id} label={p.name} avatar={p.id === "me" ? null : p.name}>
                 {p.busy.map((b, i) => (
-                  <Bar key={i} start={b.start} end={b.end} className="bg-gray-300" title={b.label ?? "Busy"} />
+                  <Bar key={i} start={b.start} end={b.end} className="bg-gray-300" title={b.label ?? ui("Busy")} />
                 ))}
               </Row>
             ))}
-            <Row label="Everyone" strong>
+            <Row label={ui("Everyone")} strong>
               {freeSlots(everyoneBusy, 15, notBefore).map((s) => (
-                <Bar key={s.start} start={s.start} end={s.end} className="bg-green-500/80" title="Everyone’s free" />
+                <Bar key={s.start} start={s.start} end={s.end} className="bg-green-500/80" title={ui("Everyone’s free")} />
               ))}
-              {chosen && <Bar start={chosen.start} end={chosen.end} className="bg-ink ring-2 ring-paper" title="Your pick" />}
+              {chosen && <Bar start={chosen.start} end={chosen.end} className="bg-ink ring-2 ring-paper" title={ui("Your pick")} />}
             </Row>
             <div className="ml-30 flex gap-4 pt-1 text-xs text-gray-500">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-gray-300" />Busy</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-green-500/80" />Everyone’s free</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-gray-300" />{ui("Busy")}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-green-500/80" />{ui("Everyone’s free")}</span>
             </div>
           </div>
-          <p className="muted mt-3">Friends see “Busy” unless someone chose to show a class name.</p>
+          <p className="muted mt-3">{ui("Friends see “Busy” unless someone chose to show a class name.")}</p>
         </section>
       </div>
     </div>
@@ -207,6 +210,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
 }
 
 function Row({ label, avatar, strong, children }: { label: string; avatar?: string | null; strong?: boolean; children: React.ReactNode }) {
+
   return (
     <div className="flex items-center gap-2">
       <span className={`flex w-28 shrink-0 items-center gap-1.5 truncate text-sm ${strong ? "font-bold" : ""}`}>
@@ -218,12 +222,13 @@ function Row({ label, avatar, strong, children }: { label: string; avatar?: stri
 }
 
 function Bar({ start, end, className, title }: { start: number; end: number; className: string; title: string }) {
+  const { language } = useLanguage();
   const span = DAY_END - DAY_START;
   const s = Math.max(start, DAY_START);
   const e = Math.min(end, DAY_END);
   if (e <= s) return null;
   return (
-    <span title={`${title}: ${rangeLabel(start, end)}`} className={`absolute inset-y-1 rounded-md ${className}`}
+    <span title={`${title}: ${rangeLabel(start, end, language)}`} className={`absolute inset-y-1 rounded-md ${className}`}
       style={{ left: `${((s - DAY_START) / span) * 100}%`, width: `${((e - s) / span) * 100}%` }} />
   );
 }
