@@ -49,7 +49,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
             return (
               <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] transition ${
-                  active ? "bg-white font-bold text-ink shadow-sm ring-1 ring-gray-200" : "font-medium text-gray-600 hover:bg-white/70 hover:text-ink"
+                  active ? link.href === "/"
+                    ? "home-nav-active font-bold text-ink"
+                    : "bg-white font-bold text-ink shadow-sm ring-1 ring-gray-200"
+                    : "font-medium text-gray-600 hover:bg-white/70 hover:text-ink"
                 }`}>
                 <Icon name={link.icon} className={`h-[22px] w-[22px] ${active ? "text-brand" : ""}`} />
                 {link.label}
@@ -67,8 +70,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <Show when="signed-out">
             <p className="text-sm text-gray-600">Join with your @bu.edu email to post, comment and RSVP.</p>
-            <SignUpButton mode="modal"><button className="btn-primary w-full">Sign up</button></SignUpButton>
-            <SignInButton mode="modal"><button className="btn-secondary w-full">Log in</button></SignInButton>
+            <SignUpButton mode="modal"><button className="btn-primary home-auth-button w-full">Sign up</button></SignUpButton>
+            <SignInButton mode="modal"><button className="btn-secondary home-auth-button w-full">Log in</button></SignInButton>
           </Show>
           <Show when="signed-in">
             <div className="flex items-center gap-3 rounded-2xl px-2 py-2">
@@ -90,7 +93,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <Icon name="feedback" className="h-[22px] w-[22px]" />
             </Link>
             <Show when="signed-out">
-              <SignInButton mode="modal"><button className="btn-primary px-3 py-1.5">Log in</button></SignInButton>
+              <SignInButton mode="modal"><button className="btn-primary home-auth-button px-3 py-1.5">Log in</button></SignInButton>
             </Show>
             <Show when="signed-in"><UserButton /></Show>
           </div>

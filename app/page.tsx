@@ -35,20 +35,20 @@ export default function HomePage() {
       <div className="mx-auto grid max-w-[960px] items-center gap-10 md:grid-cols-[1.1fr_1fr]">
         <div>
           <h1 className="text-[40px] font-extrabold leading-[1.1] tracking-tight sm:text-[52px]">
-            BU 한인 학생들이<br />모이는 곳
+            Where BU Korean<br />students connect
           </h1>
           <p className="mt-4 max-w-md text-lg leading-relaxed text-gray-600">
             Study groups, pickup games and sublets from Korean students at Boston University, in one feed instead of twenty group chats.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <SignUpButton mode="modal"><button className="btn-primary px-6 py-3 text-base">Join with @bu.edu</button></SignUpButton>
-            <SignInButton mode="modal"><button className="btn-secondary px-6 py-3 text-base">Log in</button></SignInButton>
+            <SignUpButton mode="modal"><button className="btn-primary home-auth-button px-6 py-3 text-base">Join with @bu.edu</button></SignUpButton>
+            <SignInButton mode="modal"><button className="btn-secondary home-auth-button px-6 py-3 text-base">Log in</button></SignInButton>
           </div>
           <p className="mt-4 text-sm text-gray-500">Only verified BU emails can join.</p>
         </div>
 
         {/* What the feed looks like */}
-        <div aria-label="Example posts" className="card -rotate-1 divide-y divide-gray-100 overflow-hidden shadow-xl shadow-gray-300/40">
+        <div aria-label="Example posts" className="overflow-hidden rounded-lg bg-white divide-y divide-gray-100">
           {samples.map((post) => (
             <div key={post.title} className="flex gap-3 px-5 py-4">
               <Avatar name={post.name} />
@@ -62,14 +62,14 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="mx-auto mt-16 grid max-w-[960px] gap-3 md:grid-cols-3">
+      <div className="mx-auto mt-16 grid max-w-[960px] gap-6 border-t border-gray-200 pt-6 md:grid-cols-3">
         {categories.map((cat) => (
-          <Link key={cat.slug} href={`/${cat.slug}`} className="card flex items-start gap-4 p-5 transition hover:ring-gray-300">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
+          <Link key={cat.slug} href={`/${cat.slug}`} className="group flex items-start gap-3 py-3 text-ink">
+            <span className="grid h-9 w-9 shrink-0 place-items-center text-gray-600 transition group-hover:text-brand">
               <Icon name={cat.slug} className="h-6 w-6" />
             </span>
             <span>
-              <span className="block font-bold">{cat.label}</span>
+              <span className="block font-bold group-hover:underline">{cat.label}</span>
               <span className="mt-0.5 block text-sm text-gray-600">{cat.description.split(" — ")[0]}</span>
             </span>
           </Link>

@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useSupabase } from "@/lib/supabase/client";
-import { tagMatchesFilter } from "@/lib/tagMatch";
 import { dDay, shortWhen, timeAgo } from "@/lib/format";
 import type { CategorySlug } from "@/lib/categories";
 import Avatar from "./Avatar";
 import Icon from "./icons";
 
 // The logged-in home screen: what's next for you, polls waiting on you,
-// and new posts from what you follow — all in one glance.
+// and the five newest posts across all categories — all in one glance.
 
 type Upcoming = { id: string; title: string; sport: string; starts_at: string; location: string; status: string };
 type PollToVote = { id: string; title: string; sport: string; slots: number };
@@ -22,7 +21,9 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
   const supabase = useSupabase();
   const [upcoming, setUpcoming] = useState<Upcoming[]>();
   const [polls, setPolls] = useState<PollToVote[]>();
-  const [feed, setFeed] = useState<{ posts: FeedPost[]; following: boolean }>();
+  const [feed, setFeed] = useState<FeedPost[]>();
+  const [feedError, setFeedError] = useState(false);
+  const [feedRevision, setFeedRevision] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -57,23 +58,38 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
         .map((p: RawPoll) => ({ id: p.id, title: p.title, sport: p.sport, slots: p.time_poll_slots.length })));
     })().catch(() => !ignore && setPolls([]));
 
-    // 3. New posts matching what you follow (or just the latest posts)
-    (async () => {
-      const [{ data: follows }, { data: posts }] = await Promise.all([
-        supabase.from("follows").select("category,filter_value"),
-        supabase.from("posts").select("id,category,title,tag,author_name,created_at")
-          .order("created_at", { ascending: false }).limit(60),
-      ]);
-      if (ignore) return;
-      const all = (posts ?? []) as FeedPost[];
-      const list = (follows ?? []) as { category: CategorySlug; filter_value: string }[];
-      const matching = all.filter((post) =>
-        list.some((f) => f.category === post.category && tagMatchesFilter(f.category, f.filter_value, post.tag)));
-      setFeed(list.length ? { posts: matching.slice(0, 20), following: true } : { posts: all.slice(0, 20), following: false });
-    })().catch(() => !ignore && setFeed({ posts: [], following: false }));
-
     return () => { ignore = true; };
   }, [supabase, userId]);
+
+  // Independent of follows and categories. Fetch again when returning to this tab.
+  useEffect(() => {
+    const abort = new AbortController();
+    async function load() {
+      try {
+        const { data, error } = await supabase.from("posts")
+          .select("id,category,title,tag,author_name,created_at")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(5)
+          .abortSignal(abort.signal);
+        if (error) throw error;
+        if (abort.signal.aborted) return;
+        setFeed((data ?? []) as FeedPost[]);
+        setFeedError(false);
+      } catch {
+        if (!abort.signal.aborted) setFeedError(true);
+      }
+    }
+    void load();
+    function onVisible() {
+      if (document.visibilityState === "visible") void load();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      abort.abort();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [supabase, feedRevision]);
 
   // Read the clock only in the browser (not while the page is pre-built)
   const hour = useSyncExternalStore(noop, () => new Date().getHours(), () => 12);
@@ -95,19 +111,24 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
 
         <section aria-labelledby="feed-heading">
           <div className="mb-2 flex items-baseline justify-between px-1">
-            <h2 id="feed-heading" className="section-title">{feed?.following ? "From what you follow" : "Latest from everyone"}</h2>
+            <h2 id="feed-heading" className="section-title">Latest from everyone</h2>
             <Link href="/settings" className="text-sm font-medium text-brand hover:underline">
-              {feed?.following ? "Manage" : "Follow topics"}
+              Follow topics
             </Link>
           </div>
-          {!feed ? <p className="muted px-1 py-6">Loading…</p> : feed.posts.length === 0 ? (
-            <div className="card px-6 py-10 text-center">
-              <p className="font-semibold">{feed.following ? "Nothing new in what you follow" : "No posts yet"}</p>
+          {feedError ? (
+            <p role="alert" className="px-1 py-6 text-sm text-red-700">
+              Could not load recent posts. <button type="button" className="underline"
+                onClick={() => setFeedRevision((value) => value + 1)}>Retry</button>
+            </p>
+          ) : !feed ? <p role="status" className="muted px-1 py-6">Loading…</p> : feed.length === 0 ? (
+            <div className="rounded-lg bg-white px-6 py-10 text-center">
+              <p className="font-semibold">No posts yet</p>
               <p className="muted mt-1">Pick a tab and write the first post.</p>
             </div>
           ) : (
-            <ul className="card divide-y divide-gray-100 overflow-hidden">
-              {feed.posts.map((post) => (
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-lg bg-white">
+              {feed.map((post) => (
                 <li key={post.id}>
                   <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
                     <Avatar name={post.author_name} />

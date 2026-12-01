@@ -78,3 +78,11 @@ body {
   .section-title { @apply text-base font-bold text-ink; }
   .muted { @apply text-sm text-gray-500; }
 }
+
+/* Home auth controls keep an 8px corner without changing other app buttons. */
+.home-auth-button { border-radius: 8px; }
+.home-nav-active {
+  border-radius: 6px;
+  background-color: var(--color-gray-200);
+  box-shadow: inset 3px 0 0 #c8102e;
+}
