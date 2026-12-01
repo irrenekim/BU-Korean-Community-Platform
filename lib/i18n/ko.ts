@@ -240,7 +240,7 @@ export const ko: Record<string, string> = {
   "Next week": "다음 주",
   "This week": "이번 주",
   "Add a class": "수업 추가",
-  "Drag on an empty time to add something busy. It repeats every week. Games you RSVP to on Sports show up here too.": "빈 시간을 드래그해 매주 반복되는 일정을 추가하세요. 스포츠에서 참가 신청한 모임도 표시돼요.",
+  "Drag to add a weekly activity.": "드래그해서 매주 반복되는 일정을 추가하세요.",
   "Add to your week": "주간 일정 추가",
   "What is it?": "어떤 일정인가요?",
   "e.g. CS 111 lecture, Work shift": "예: CS 111 강의, 근무",
