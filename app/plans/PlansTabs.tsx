@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import Icon, { type IconName } from "@/components/icons";
@@ -16,14 +18,15 @@ const tabs: { id: "week" | "friends" | "find"; label: string; icon: IconName }[]
 type TabId = (typeof tabs)[number]["id"];
 
 export default function PlansTabs() {
+  const { t: ui } = useLanguage();
   const { isLoaded, session } = useSession();
-  if (!isLoaded) return <p role="status" className="muted">Loading…</p>;
+  if (!isLoaded) return <p role="status" className="muted">{ui("Loading…")}</p>;
   if (!session) {
     return (
       <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <p className="font-semibold">Log in to plan with friends</p>
-        <p className="muted">Add your classes, add friends, and see when everyone’s free.</p>
-        <SignInButton mode="modal"><button className="btn-primary">Log in</button></SignInButton>
+        <p className="font-semibold">{ui("Log in to plan with friends")}</p>
+        <p className="muted">{ui("Add your classes, add friends, and see when everyone’s free.")}</p>
+        <SignInButton mode="modal"><button className="btn-primary">{ui("Log in")}</button></SignInButton>
       </div>
     );
   }
@@ -31,6 +34,7 @@ export default function PlansTabs() {
 }
 
 function SignedInPlans({ userId, name }: { userId: string; name: string }) {
+  const { t: ui } = useLanguage();
   const [tab, setTab] = useState<TabId>("week");
   const plans = usePlans(userId);
 
@@ -55,14 +59,14 @@ function SignedInPlans({ userId, name }: { userId: string; name: string }) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Plans sections" className="flex gap-6 border-b border-gray-200">
+      <div role="tablist" aria-label={ui("Plans sections")} className="flex gap-6 border-b border-gray-200">
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => choose(t.id)}
             className={`-mb-px flex items-center gap-2 border-b-2 pb-3 text-[15px] transition ${
               tab === t.id ? "border-brand font-bold text-ink" : "border-transparent font-medium text-gray-500 hover:text-ink"
             }`}>
             <Icon name={t.icon} className="h-[18px] w-[18px]" />
-            {t.label}
+            {ui(t.label)}
             {t.id === "friends" && requests > 0 && (
               <span className="rounded-full bg-brand px-1.5 text-xs font-bold text-on-brand">{requests}</span>
             )}
@@ -70,10 +74,10 @@ function SignedInPlans({ userId, name }: { userId: string; name: string }) {
         ))}
       </div>
 
-      {plans.error && <p role="alert" className="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-900">{plans.error}</p>}
+      {plans.error && <p role="alert" className="mt-4 rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-900">{ui(plans.error)}</p>}
 
       <div role="tabpanel" className="mt-6">
-        {!plans.blocks || !plans.friends ? <p role="status" className="muted">Loading your plans…</p> : (
+        {!plans.blocks || !plans.friends ? <p role="status" className="muted">{ui("Loading your plans…")}</p> : (
           <>
             {tab === "week" && <WeekCalendar blocks={plans.blocks} events={plans.events} onChange={plans.reload} />}
             {tab === "find" && (

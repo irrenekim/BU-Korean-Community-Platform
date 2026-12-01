@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 import { ALL_SPORTS } from "@/lib/tagOptions";
@@ -18,10 +20,11 @@ type Poll = {
   time_poll_slots: Slot[];
 };
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string, locale: string) =>
+  new Date(iso).toLocaleString(locale, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function TimePolls({ userId }: { userId: string }) {
+  const { t: ui, locale } = useLanguage();
   const supabase = useSupabase();
   const [polls, setPolls] = useState<Poll[]>([]);
   const [votes, setVotes] = useState<{ slot_id: number; user_id: string }[]>([]);
@@ -69,16 +72,14 @@ export default function TimePolls({ userId }: { userId: string }) {
   }
 
   async function deletePoll(pollId: string) {
-    if (!confirm("Delete this poll?")) return;
+    if (!confirm(ui("Delete this poll?"))) return;
     const { error } = await supabase.from("time_polls").delete().eq("id", pollId);
     if (!error) refresh();
   }
 
   if (state === "error") {
     return (
-      <section className="card p-4 text-sm text-gray-600">
-        Time polls aren&apos;t set up yet (run the new database file in Supabase).
-      </section>
+      <section className="card p-4 text-sm text-gray-600">{ui("Time polls aren't set up yet (run the new database file in Supabase).")}</section>
     );
   }
 
@@ -86,22 +87,22 @@ export default function TimePolls({ userId }: { userId: string }) {
     <section className="space-y-4" aria-labelledby="time-polls-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="time-polls-heading" className="section-title">Find a time that works</h2>
-          <p className="muted">Offer a few times, everyone taps when they&apos;re free, and the best time rises to the top. No group-chat back-and-forth.</p>
+          <h2 id="time-polls-heading" className="section-title">{ui("Find a time that works")}</h2>
+          <p className="muted">{ui("Offer a few times, everyone taps when they're free, and the best time rises to the top. No group-chat back-and-forth.")}</p>
         </div>
         {!creating && (
           <button type="button" onClick={() => setCreating(true)}
-            className="btn-primary">New time poll</button>
+            className="btn-primary">{ui("New time poll")}</button>
         )}
       </div>
 
       {creating && <NewPollForm onDone={(made) => { setCreating(false); if (made) refresh(); }} />}
 
-      {state === "loading" && <p role="status">Loading polls…</p>}
+      {state === "loading" && <p role="status">{ui("Loading polls…")}</p>}
       {state === "ready" && polls.length === 0 && !creating && (
         <div className="card px-6 py-10 text-center">
-          <p className="font-semibold">No open polls</p>
-          <p className="muted mt-1">Start one to find a time for your next game.</p>
+          <p className="font-semibold">{ui("No open polls")}</p>
+          <p className="muted mt-1">{ui("Start one to find a time for your next game.")}</p>
         </div>
       )}
 
@@ -127,15 +128,15 @@ export default function TimePolls({ userId }: { userId: string }) {
                       <span aria-hidden className={`absolute inset-y-0 left-0 ${top ? "bg-green-100" : "bg-gray-100"}`}
                         style={{ width: `${best ? (counts[index] / best) * 100 : 0}%` }} />
                       <span className={`relative text-sm ${past ? "text-gray-400 line-through" : ""}`}>
-                        {when(slot.starts_at)} {top && <span className="ml-1 rounded-md bg-green-600 px-1.5 py-0.5 text-[11px] font-bold text-white">Best</span>}
+                        {when(slot.starts_at, locale)} {top && <span className="ml-1 rounded-md bg-green-600 px-1.5 py-0.5 text-[11px] font-bold text-white">{ui("Best")}</span>}
                       </span>
                       <span className="relative flex items-center gap-2">
-                        <span className="text-sm font-medium">{counts[index]} free</span>
+                        <span className="text-sm font-medium">{counts[index]}{ui("free")}</span>
                         {!past && (
                           <button type="button" disabled={busy} aria-pressed={mine}
                             onClick={() => void toggleVote(slot.id, mine)}
                             className={`rounded-full px-3 py-1 text-sm font-semibold disabled:opacity-50 ${mine ? "bg-green-600 text-white" : "bg-white ring-1 ring-gray-300"}`}>
-                            {mine ? "Free ✓" : "I'm free"}
+                            {mine ? ui("Free ✓") : ui("I'm free")}
                           </button>
                         )}
                       </span>
@@ -149,7 +150,7 @@ export default function TimePolls({ userId }: { userId: string }) {
               })()}
               {poll.organizer_id === userId && (
                 <button type="button" onClick={() => void deletePoll(poll.id)}
-                  className="text-sm text-brand hover:underline">Delete poll</button>
+                  className="text-sm text-brand hover:underline">{ui("Delete poll")}</button>
               )}
             </li>
           );
@@ -160,6 +161,7 @@ export default function TimePolls({ userId }: { userId: string }) {
 }
 
 function NewPollForm({ onDone }: { onDone: (made: boolean) => void }) {
+  const { t: ui } = useLanguage();
   const supabase = useSupabase();
   const [times, setTimes] = useState(["", "", ""]);
   const [saving, setSaving] = useState(false);
@@ -197,47 +199,44 @@ function NewPollForm({ onDone }: { onDone: (made: boolean) => void }) {
   const inputClass = "input";
   return (
     <form onSubmit={create} className="card space-y-3 p-5">
-      <h3 className="text-lg font-semibold">New time poll</h3>
+      <h3 className="text-lg font-semibold">{ui("New time poll")}</h3>
       <fieldset disabled={saving} className="space-y-3 text-sm font-medium">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">What&apos;s it for?
-            <input name="title" required maxLength={100} placeholder="e.g. Sunday pickup soccer" className={inputClass} />
+          <label className="block">{ui("What's it for?")}<input name="title" required maxLength={100} placeholder={ui("e.g. Sunday pickup soccer")} className={inputClass} />
           </label>
-          <label className="block">Sport
-            <select name="sport" required defaultValue="" className={inputClass}>
-              <option value="" disabled>Choose a sport</option>
-              {[...ALL_SPORTS, "Other"].map((sport) => <option key={sport}>{sport}</option>)}
+          <label className="block">{ui("Sport")}<select name="sport" required defaultValue="" className={inputClass}>
+              <option value="" disabled>{ui("Choose a sport")}</option>
+              {[...ALL_SPORTS, "Other"].map((sport) => <option key={sport} value={sport}>{ui(sport)}</option>)}
             </select>
           </label>
         </div>
-        <label className="block">Where? (optional)
-          <input name="location" maxLength={160} placeholder="e.g. Nickerson Field" className={inputClass} />
+        <label className="block">{ui("Where? (optional)")}<input name="location" maxLength={160} placeholder={ui("e.g. Nickerson Field")} className={inputClass} />
         </label>
         <div className="space-y-2">
-          <p>Times to offer (2–6)</p>
+          <p>{ui("Times to offer (2–6)")}</p>
           {times.map((value, index) => (
             <div key={index} className="flex gap-2">
-              <input type="datetime-local" value={value} aria-label={`Time ${index + 1}`}
+              <input type="datetime-local" value={value} aria-label={ui("Time {0}", { 0: index + 1 })}
                 onChange={(event) => setTimes((list) => list.map((item, i) => (i === index ? event.target.value : item)))}
                 className="input mt-0 w-auto" />
               {times.length > 2 && (
-                <button type="button" aria-label={`Remove time ${index + 1}`}
+                <button type="button" aria-label={ui("Remove time {0}", { 0: index + 1 })}
                   onClick={() => setTimes((list) => list.filter((_, i) => i !== index))}
-                  className="btn-ghost">Remove</button>
+                  className="btn-ghost">{ui("Remove")}</button>
               )}
             </div>
           ))}
           {times.length < 6 && (
             <button type="button" onClick={() => setTimes((list) => [...list, ""])}
-              className="text-sm font-medium text-brand hover:underline">Add another time</button>
+              className="text-sm font-medium text-brand hover:underline">{ui("Add another time")}</button>
           )}
         </div>
         <div className="flex gap-3">
-          <button type="submit" className="btn-primary">{saving ? "Creating…" : "Create poll"}</button>
-          <button type="button" onClick={() => onDone(false)} className="btn-secondary">Cancel</button>
+          <button type="submit" className="btn-primary">{saving ? ui("Creating…") : ui("Create poll")}</button>
+          <button type="button" onClick={() => onDone(false)} className="btn-secondary">{ui("Cancel")}</button>
         </div>
       </fieldset>
-      {error && <p role="alert" className="text-brand">{error}</p>}
+      {error && <p role="alert" className="text-brand">{ui(error)}</p>}
     </form>
   );
 }

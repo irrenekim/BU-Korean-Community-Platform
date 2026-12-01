@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -41,6 +43,7 @@ function pageFromPath(path: string | null) {
 }
 
 export default function FeedbackForm() {
+  const { t: ui, language } = useLanguage();
   const { isLoaded, session } = useSession();
   const supabase = useSupabase();
   const from = useSearchParams().get("from");
@@ -71,29 +74,29 @@ export default function FeedbackForm() {
 
   return (
     <>
-      {!isLoaded ? <p role="status">Loading…</p> : session ? (
+      {!isLoaded ? <p role="status">{ui("Loading…")}</p> : session ? (
         <Form initialPage={pageFromPath(from)} authorName={firstName} onSent={() => setReloadKey((k) => k + 1)} />
       ) : (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-5">
-          <p className="text-gray-700">Log in to send feedback. Anyone can read it below.</p>
-          <SignInButton mode="modal"><button className="btn-primary">Log in</button></SignInButton>
+          <p className="text-gray-700">{ui("Log in to send feedback. Anyone can read it below.")}</p>
+          <SignInButton mode="modal"><button className="btn-primary">{ui("Log in")}</button></SignInButton>
         </div>
       )}
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="section-title">What people have sent{items ? ` (${items.length})` : ""}</h2>
+          <h2 className="section-title">{ui("What people have sent")}{items ? ` (${items.length})` : ""}</h2>
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => (
               <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}
-                className={`chip px-3 py-1 text-xs ${filter === f.value ? "chip-on" : ""}`}>{f.label}</button>
+                className={`chip px-3 py-1 text-xs ${filter === f.value ? "chip-on" : ""}`}>{ui(f.label)}</button>
             ))}
           </div>
         </div>
-        {loadError ? <p role="alert" className="text-brand">{loadError}</p>
-          : !items ? <p role="status" className="muted">Loading…</p>
+        {loadError ? <p role="alert" className="text-brand">{ui(loadError)}</p>
+          : !items ? <p role="status" className="muted">{ui("Loading…")}</p>
           : shown.length === 0 ? (
-            <p className="card p-5 text-gray-600">{items.length === 0 ? "Nothing yet. Be the first to tell the team what you think." : "Nothing in this group yet."}</p>
+            <p className="card p-5 text-gray-600">{items.length === 0 ? ui("Nothing yet. Be the first to tell the team what you think.") : ui("Nothing in this group yet.")}</p>
           ) : (
             <ul className="space-y-2">
               {shown.map((item) => (
@@ -102,12 +105,12 @@ export default function FeedbackForm() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                       <span className="font-bold text-ink">{item.author_name}</span>
-                      <span className="text-gray-400">{timeAgo(item.created_at)}</span>
-                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[item.status].className}`}>{STATUS[item.status].label}</span>
+                      <span className="text-gray-400">{timeAgo(item.created_at, language)}</span>
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[item.status].className}`}>{ui(STATUS[item.status].label)}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1.5">
-                      <span className="tag">{KINDS.find((k) => k.value === item.kind)?.label}</span>
-                      {item.page && <span className="tag bg-gray-100 text-gray-600">{item.page}</span>}
+                      <span className="tag">{ui(KINDS.find((k) => k.value === item.kind)?.label)}</span>
+                      {item.page && <span className="tag bg-gray-100 text-gray-600">{ui(item.page)}</span>}
                     </div>
                     <p className="mt-2 whitespace-pre-wrap break-words text-[15px] text-gray-800">{item.message}</p>
                   </div>
@@ -121,6 +124,7 @@ export default function FeedbackForm() {
 }
 
 function Form({ initialPage, authorName, onSent }: { initialPage: string; authorName: string; onSent: () => void }) {
+  const { t: ui } = useLanguage();
   const supabase = useSupabase();
   const [kind, setKind] = useState<Kind>("bug");
   const [page, setPage] = useState(initialPage);
@@ -148,9 +152,9 @@ function Form({ initialPage, authorName, onSent }: { initialPage: string; author
   if (thanks) {
     return (
       <div className="card space-y-3 p-5" role="status">
-        <h2 className="section-title">Thanks, it&rsquo;s sent</h2>
-        <p className="text-gray-600">It&rsquo;s at the top of the list below. The team will mark it when they&rsquo;ve seen or fixed it.</p>
-        <button className="btn-secondary" onClick={() => setThanks(false)}>Send another</button>
+        <h2 className="section-title">{ui("Thanks, it&rsquo;s sent")}</h2>
+        <p className="text-gray-600">{ui("It&rsquo;s at the top of the list below. The team will mark it when they&rsquo;ve seen or fixed it.")}</p>
+        <button className="btn-secondary" onClick={() => setThanks(false)}>{ui("Send another")}</button>
       </div>
     );
   }
@@ -158,35 +162,33 @@ function Form({ initialPage, authorName, onSent }: { initialPage: string; author
   return (
     <form onSubmit={submit} className="card space-y-5 p-5">
       <fieldset>
-        <legend className="section-title">What kind of feedback?</legend>
+        <legend className="section-title">{ui("What kind of feedback?")}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {KINDS.map((k) => (
             <button key={k.value} type="button" aria-pressed={kind === k.value}
               onClick={() => setKind(k.value)} className={`chip ${kind === k.value ? "chip-on" : ""}`}>
-              {k.label}
+              {ui(k.label)}
             </button>
           ))}
         </div>
       </fieldset>
 
-      <label className="block text-sm font-medium">Which part of the site? (optional)
-        <select value={page} onChange={(e) => setPage(e.target.value)} className="input">
-          <option value="">Not sure</option>
-          {PAGES.map((p) => <option key={p}>{p}</option>)}
+      <label className="block text-sm font-medium">{ui("Which part of the site? (optional)")}<select value={page} onChange={(e) => setPage(e.target.value)} className="input">
+          <option value="">{ui("Not sure")}</option>
+          {PAGES.map((p) => <option key={p} value={p}>{ui(p)}</option>)}
         </select>
       </label>
 
-      <label className="block text-sm font-medium">Your message
-        <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000}
-          placeholder={KINDS.find((k) => k.value === kind)!.hint} className="input resize-y" />
+      <label className="block text-sm font-medium">{ui("Your message")}<textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000}
+          placeholder={ui(KINDS.find((k) => k.value === kind)!.hint)} className="input resize-y" />
         <span className="mt-1 block text-right text-xs text-gray-400">{message.length}/2000</span>
       </label>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={sending} className="btn-primary">{sending ? "Sending…" : "Send feedback"}</button>
-        <span className="muted">Everyone can see it, posted as {authorName}.</span>
+        <button type="submit" disabled={sending} className="btn-primary">{sending ? ui("Sending…") : ui("Send feedback")}</button>
+        <span className="muted">{ui("Everyone can see it, posted as ")}{authorName}.</span>
       </div>
-      {error && <p role="alert" className="text-brand">{error}</p>}
+      {error && <p role="alert" className="text-brand">{ui(error)}</p>}
     </form>
   );
 }

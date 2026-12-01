@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/components/LanguageProvider";
+
 import Link from "next/link";
 import { useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
@@ -21,6 +23,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
   events: MyEvent[];
   onChange: () => void;
 }) {
+  const { t: ui, language, locale } = useLanguage();
   const supabase = useSupabase();
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [drag, setDrag] = useState<{ weekday: number; from: number; to: number } | null>(null);
@@ -86,49 +89,44 @@ export default function WeekCalendar({ blocks, events, onChange }: {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))} className="btn-secondary px-3">‹</button>
-          <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="btn-secondary">This week</button>
-          <button type="button" aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))} className="btn-secondary px-3">›</button>
+          <button type="button" aria-label={ui("Previous week")} onClick={() => setWeekStart(addDays(weekStart, -7))} className="btn-secondary px-3">‹</button>
+          <button type="button" onClick={() => setWeekStart(startOfWeek(new Date()))} className="btn-secondary">{ui("This week")}</button>
+          <button type="button" aria-label={ui("Next week")} onClick={() => setWeekStart(addDays(weekStart, 7))} className="btn-secondary px-3">›</button>
           <span className="ml-2 font-semibold">
-            {days[0].toLocaleDateString([], { month: "short", day: "numeric" })} – {days[6].toLocaleDateString([], { month: "short", day: "numeric" })}
+            {days[0].toLocaleDateString(locale, { month: "short", day: "numeric" })} – {days[6].toLocaleDateString(locale, { month: "short", day: "numeric" })}
           </span>
         </div>
         <button type="button" onClick={() => setDraft({ weekday: today.getDay(), start: 600, end: 660, title: "", isPublic: false })}
-          className="btn-primary">Add a class</button>
+          className="btn-primary">{ui("Add a class")}</button>
       </div>
-      <p className="muted">Drag on an empty time to add something busy. It repeats every week. Games you RSVP to on Sports show up here too.</p>
+      <p className="muted">{ui("Drag on an empty time to add something busy. It repeats every week. Games you RSVP to on Sports show up here too.")}</p>
 
       {draft && (
         <form onSubmit={save} className="card grid gap-3 p-5 sm:grid-cols-2">
-          <h3 className="section-title sm:col-span-2">{draft.id ? "Edit" : "Add to your week"}</h3>
-          <label className="block text-sm font-medium sm:col-span-2">What is it?
-            <input autoFocus required maxLength={80} value={draft.title} placeholder="e.g. CS 111 lecture, Work shift"
+          <h3 className="section-title sm:col-span-2">{draft.id ? ui("Edit") : ui("Add to your week")}</h3>
+          <label className="block text-sm font-medium sm:col-span-2">{ui("What is it?")}<input autoFocus required maxLength={80} value={draft.title} placeholder={ui("e.g. CS 111 lecture, Work shift")}
               onChange={(e) => setDraft({ ...draft, title: e.target.value })} className="input" />
           </label>
-          <label className="block text-sm font-medium">Day
-            <select value={draft.weekday} onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })} className="input">
-              {WEEKDAYS.map((day, i) => <option key={day} value={i}>Every {day}</option>)}
+          <label className="block text-sm font-medium">{ui("Day")}<select value={draft.weekday} onChange={(e) => setDraft({ ...draft, weekday: Number(e.target.value) })} className="input">
+              {WEEKDAYS.map((day, i) => <option key={day} value={i}>{ui("Weekly on {0}", {0: ui(day)})}</option>)}
             </select>
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="block text-sm font-medium">From
-              <input type="time" step={900} required value={toTime(draft.start)}
+            <label className="block text-sm font-medium">{ui("From")}<input type="time" step={900} required value={toTime(draft.start)}
                 onChange={(e) => setDraft({ ...draft, start: fromTime(e.target.value) })} className="input" />
             </label>
-            <label className="block text-sm font-medium">To
-              <input type="time" step={900} required value={toTime(draft.end)}
+            <label className="block text-sm font-medium">{ui("To")}<input type="time" step={900} required value={toTime(draft.end)}
                 onChange={(e) => setDraft({ ...draft, end: fromTime(e.target.value) })} className="input" />
             </label>
           </div>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input type="checkbox" checked={draft.isPublic} onChange={(e) => setDraft({ ...draft, isPublic: e.target.checked })} />
-            Show the name to friends <span className="text-gray-500">(otherwise they only see “Busy”)</span>
+            <input type="checkbox" checked={draft.isPublic} onChange={(e) => setDraft({ ...draft, isPublic: e.target.checked })} />{ui("Show the name to friends ")}<span className="text-gray-500">{ui("(otherwise they only see “Busy”)")}</span>
           </label>
-          {error && <p role="alert" className="text-sm text-brand sm:col-span-2">{error}</p>}
+          {error && <p role="alert" className="text-sm text-brand sm:col-span-2">{ui(error)}</p>}
           <div className="flex flex-wrap gap-2 sm:col-span-2">
-            <button type="submit" disabled={draft.end <= draft.start} className="btn-primary">Save</button>
-            <button type="button" onClick={() => { setDraft(null); setError(""); }} className="btn-secondary">Cancel</button>
-            {draft.id && <button type="button" onClick={() => void remove()} className="btn-ghost ml-auto text-brand">Delete</button>}
+            <button type="submit" disabled={draft.end <= draft.start} className="btn-primary">{ui("Save")}</button>
+            <button type="button" onClick={() => { setDraft(null); setError(""); }} className="btn-secondary">{ui("Cancel")}</button>
+            {draft.id && <button type="button" onClick={() => void remove()} className="btn-ghost ml-auto text-brand">{ui("Delete")}</button>}
           </div>
         </form>
       )}
@@ -139,7 +137,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
           <div />
           {days.map((day) => (
             <div key={day.toISOString()} className="pb-2 text-center">
-              <span className="block text-xs text-gray-500">{WEEKDAYS[day.getDay()]}</span>
+              <span className="block text-xs text-gray-500">{ui(WEEKDAYS[day.getDay()])}</span>
               <span className={`mx-auto grid h-8 w-8 place-items-center rounded-full text-sm font-bold ${
                 sameDay(day, today) ? "bg-brand text-on-brand" : ""}`}>{day.getDate()}</span>
             </div>
@@ -149,7 +147,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
           <div className="relative" style={{ height: toPx(DAY_END) }}>
             {hours.slice(0, -1).map((h) => (
               <span key={h} className="absolute -translate-y-1/2 text-[11px] text-gray-400" style={{ top: toPx(h) }}>
-                {minutesLabel(h)}
+                {minutesLabel(h, language)}
               </span>
             ))}
           </div>
@@ -169,7 +167,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
                     className="absolute inset-x-1 overflow-hidden rounded-lg bg-ink/90 px-1.5 py-1 text-left text-[11px] leading-tight text-paper hover:bg-ink"
                     style={{ top: toPx(Math.max(b.start_min, DAY_START)), height: Math.max(18, toPx(Math.min(b.end_min, DAY_END)) - toPx(Math.max(b.start_min, DAY_START))) }}>
                     <span className="block truncate font-semibold">{b.title}</span>
-                    <span className="block truncate opacity-75">{rangeLabel(b.start_min, b.end_min)}{b.is_public ? "" : " · private"}</span>
+                    <span className="block truncate opacity-75">{rangeLabel(b.start_min, b.end_min, language)}{b.is_public ? "" : ui(" · private")}</span>
                   </button>
                 ))}
                 {dayEvents.map((e) => {
@@ -180,14 +178,14 @@ export default function WeekCalendar({ blocks, events, onChange }: {
                       className="absolute inset-x-1 overflow-hidden rounded-lg border-l-4 border-brand bg-brand-soft px-1.5 py-1 text-[11px] leading-tight text-brand-dark"
                       style={{ top: toPx(Math.max(min, DAY_START)), height: Math.max(18, toPx(Math.min(min + EVENT_MINUTES, DAY_END)) - toPx(Math.max(min, DAY_START))) }}>
                       <span className="block truncate font-semibold">{e.title}</span>
-                      <span className="block truncate">{e.sport} · going</span>
+                      <span className="block truncate">{e.sport}{ui("· going")}</span>
                     </Link>
                   );
                 })}
                 {drag && drag.weekday === weekday && (
                   <div className="pointer-events-none absolute inset-x-1 rounded-lg bg-brand/25 ring-2 ring-brand"
                     style={{ top: toPx(drag.from), height: toPx(drag.to) - toPx(drag.from) }}>
-                    <span className="block px-1.5 py-1 text-[11px] font-semibold text-ink">{rangeLabel(drag.from, drag.to)}</span>
+                    <span className="block px-1.5 py-1 text-[11px] font-semibold text-ink">{rangeLabel(drag.from, drag.to, language)}</span>
                   </div>
                 )}
               </div>

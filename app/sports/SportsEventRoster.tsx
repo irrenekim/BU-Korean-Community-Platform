@@ -1,3 +1,6 @@
+"use client";
+
+import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState } from "react";
 
 type Participant = {
@@ -14,6 +17,7 @@ export default function SportsEventRoster({
   eventId: string;
   revision: number;
 }) {
+  const { t: ui } = useLanguage();
   const [open, setOpen] = useState(false);
   const [participants, setParticipants] = useState<Participant[]>();
   const [error, setError] = useState(false);
@@ -46,26 +50,25 @@ export default function SportsEventRoster({
     <div className="border-t pt-3">
       <button type="button" aria-expanded={open}
         onClick={() => setOpen(!open)} className="btn-secondary">
-        {open ? "Hide participant list" : "View participant list"}
+        {open ? ui("Hide participant list") : ui("View participant list")}
       </button>
       {open && (
         <div className="mt-3 text-sm" aria-live="polite">
           {error ? (
-            <p role="alert">
-              Could not load participants.{" "}
-              <button type="button" className="underline" onClick={() => setRetry((value) => value + 1)}>Retry</button>
+            <p role="alert">{ui("Could not load participants.")}{" "}
+              <button type="button" className="underline" onClick={() => setRetry((value) => value + 1)}>{ui("Retry")}</button>
             </p>
           ) : !participants ? (
-            <p>Loading participants…</p>
+            <p>{ui("Loading participants…")}</p>
           ) : participants.length === 0 ? (
-            <p>No registrations yet.</p>
+            <p>{ui("No registrations yet.")}</p>
           ) : (
             <ul className="space-y-2">
               {participants.map((person) => (
                 <li key={person.id} className="flex flex-wrap justify-between gap-2">
                   <span>{person.name}</span>
                   <span className="text-gray-600">
-                    {person.status === "attending" ? "Attending" : `Waitlist #${person.waitlistPosition}`}
+                    {person.status === "attending" ? ui("Attending") : ui("Waitlist #{0}", { 0: person.waitlistPosition })}
                   </span>
                 </li>
               ))}
