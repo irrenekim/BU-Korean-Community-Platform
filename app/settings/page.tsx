@@ -22,7 +22,6 @@ export default function SettingsPage() {
     <main className="mx-auto max-w-2xl space-y-6 px-4 py-6 lg:py-8">
       <div>
         <h1 className="text-[28px] font-extrabold tracking-tight">{ui("My settings")}</h1>
-        <p className="mt-1 text-gray-600">{ui("How the site looks, your contact info and what you get notified about.")}</p>
       </div>
       <LanguagePicker />
       <ThemePicker />
