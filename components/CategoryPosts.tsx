@@ -10,6 +10,7 @@ import CategoryFilters, { FILTERS, QuickChips } from "./CategoryFilters";
 import Icon from "./icons";
 import { COLLEGES, SEP, majorsOf, parseAcademicTag } from "@/lib/academics";
 import PostComments from "./PostComments";
+import ReportButton from "./ReportButton";
 import Avatar from "./Avatar";
 import PostImages from "./PostImages";
 import PostImagePicker, { type PendingImage } from "./PostImagePicker";
@@ -66,6 +67,22 @@ function SignedInPosts({ slug, userId, authorName }: {
   const [notice, setNotice] = useState("");
   const [editor, setEditor] = useState<Post | "new" | null>(null);
   const pageSize = 20;
+  // Posts this person reported are hidden for them.
+  const [reported, setReported] = useState<Set<number>>(new Set());
+
+  useEffect(() => {
+    let ignore = false;
+    supabase.from("reports").select("post_id").then(({ data, error }) => {
+      if (ignore || error || !data) return;
+      setReported(new Set(data.map((row: { post_id: number }) => row.post_id)));
+    });
+    return () => { ignore = true; };
+  }, [supabase]);
+
+  function hideReported(postId: number) {
+    setReported((current) => new Set(current).add(postId));
+    setNotice("Thanks for reporting. We've hidden that post for you, and the team will review it.");
+  }
 
   useEffect(() => {
     const abort = new AbortController();
@@ -202,20 +219,22 @@ const { data, count, error } = await query
             </div>
           ) : (
             <ul className="card divide-y divide-gray-100 overflow-hidden">
-              {posts.map((post) => (
+              {posts.filter((post) => !reported.has(post.id)).map((post) => (
                 <li key={post.id}>
                   <article className="flex gap-3 px-4 py-4 sm:px-5">
                     <Avatar name={post.author_name} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="min-w-0 truncate text-sm">
                           <span className="font-bold">{post.author_name || ui("BU student")}</span>
                           <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString(locale)}
                             className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</time>
                         </p>
-                        {post.author_id === userId && (
+                        {post.author_id === userId ? (
                           <button type="button" onClick={() => { setEditor(post); setNotice(""); }}
                             className="ml-auto text-sm font-medium text-gray-500 hover:text-ink">{ui("Edit")}</button>
+                        ) : (
+                          <ReportButton postId={post.id} onReported={hideReported} />
                         )}
                       </div>
                       {post.tag && <p className="mt-1"><span className="tag">{post.tag}</span></p>}
