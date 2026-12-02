@@ -4,8 +4,8 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Show, SignInButton, SignUpButton, UserButton, useSession } from "@clerk/nextjs";
 import Icon, { type IconName } from "./icons";
 
 // The app frame around every page:
@@ -36,7 +36,7 @@ function Logo() {
   );
 }
 
-export default function AppShell({ children }: { children: ReactNode }) {
+function MemberShell({ children }: { children: ReactNode }) {
   const { t: ui } = useLanguage();
   const pathname = usePathname();
   // Remember which page they were on, so the form can pre-pick it.
@@ -117,6 +117,64 @@ export default function AppShell({ children }: { children: ReactNode }) {
           );
         })}
       </nav>
+    </div>
+  );
+}
+
+// Keep the existing member layout intact; visitors use the full screen.
+export default function AppShell({ children }: { children: ReactNode }) {
+  const { isLoaded, session } = useSession();
+  const { t: ui } = useLanguage();
+  const pathname = usePathname();
+  const feedbackHref = pathname.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(pathname)}`;
+  const signedIn = Boolean(session);
+
+  return (
+    <>
+      {isLoaded && signedIn ? <MemberShell>{children}</MemberShell> : (
+        <div className="mx-auto flex min-h-screen w-full max-w-[1260px] flex-col">
+          <div className="w-full flex-1">{children}</div>
+          <footer className="flex justify-center px-4 pb-7 pt-6">
+            <Link href={feedbackHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 hover:text-ink">
+              <Icon name="feedback" className="h-5 w-5" />{ui("Send feedback")}
+            </Link>
+          </footer>
+        </div>
+      )}
+      <LoginOpening isLoaded={isLoaded} signedIn={signedIn} />
+    </>
+  );
+}
+
+function LoginOpening({ isLoaded, signedIn }: { isLoaded: boolean; signedIn: boolean }) {
+  const previous = useRef<boolean | undefined>(undefined);
+  const curtain = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const justSignedIn = previous.current === false && signedIn;
+    previous.current = signedIn;
+    const element = curtain.current;
+    if (!justSignedIn || !element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Web Animations avoids changing the member layout or its fixed navigation.
+    if (typeof element.animate !== "function") return;
+    element.style.visibility = "visible";
+    const animations = Array.from(element.children).map((panel, index) => panel.animate(
+      [{ transform: "translateX(0)" }, { transform: `translateX(${index === 0 ? "-" : ""}101%)` }],
+      { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
+    ));
+    const hide = () => { element.style.visibility = "hidden"; };
+    Promise.all(animations.map((animation) => animation.finished)).then(hide, hide);
+    return () => {
+      hide();
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [isLoaded, signedIn]);
+
+  return (
+    <div ref={curtain} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[100] flex invisible">
+      <div className="h-full w-1/2 bg-paper" />
+      <div className="h-full w-1/2 bg-paper" />
     </div>
   );
 }
