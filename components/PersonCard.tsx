@@ -157,7 +157,7 @@ export function PersonCardView({ userId, name, username, status, busy, error, on
       <h2 id={titleId} className="mt-3 text-xl font-extrabold tracking-tight">{shownName}</h2>
       {username && <p className="text-sm text-gray-500">@{username}</p>}
       <div className="mt-5 space-y-2">{actions}</div>
-      {error && <p role="alert" className="mt-3 text-sm text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-danger">{ui(error)}</p>}
     </div>
   );
 }

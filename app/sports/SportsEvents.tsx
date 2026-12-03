@@ -159,10 +159,10 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
         <h2 id="upcoming-sports-events" className="section-title px-1">{ui("Coming up")}</h2>
         {notice && <p role="status" className="rounded-2xl bg-green-50 px-4 py-2.5 text-sm font-medium text-green-800">{ui(notice)}</p>}
         {loadError && (
-          <p role="alert" className="text-brand">{ui("Could not load sports events. ")}<button type="button" onClick={refresh} className="underline">{ui("Retry")}</button>
+          <p role="alert" className="text-danger">{ui("Could not load sports events. ")}<button type="button" onClick={refresh} className="underline">{ui("Retry")}</button>
           </p>
         )}
-        {actionError && <p role="alert" className="text-brand">{ui(actionError)}</p>}
+        {actionError && <p role="alert" className="text-danger">{ui(actionError)}</p>}
         {!data && !loadError && <p role="status" className="muted">{ui("Loading sports events…")}</p>}
         {data && events.length === 0 && (
           <div className="card px-6 py-10 text-center">
@@ -214,7 +214,7 @@ function SignedInSportsEvents({ userId }: { userId: string }) {
                       {event.waitlist_count > 0 && <span>{event.waitlist_count}{ui("on waitlist")}</span>}
                     </div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-gray-100">
-                      <div className={`h-full rounded-full ${full ? "bg-amber-500" : "bg-green-600"}`}
+                      <div className={`h-full rounded-full ${full ? "bg-amber-500" : "bg-ink"}`}
                         style={{ width: `${Math.min(100, (event.attending_count / event.capacity) * 100)}%` }} />
                     </div>
                   </div>

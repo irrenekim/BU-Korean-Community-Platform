@@ -150,7 +150,7 @@ export default function TimePolls({ userId }: { userId: string }) {
               })()}
               {poll.organizer_id === userId && (
                 <button type="button" onClick={() => void deletePoll(poll.id)}
-                  className="text-sm text-brand hover:underline">{ui("Delete poll")}</button>
+                  className="text-sm text-danger hover:underline">{ui("Delete poll")}</button>
               )}
             </li>
           );
@@ -228,7 +228,7 @@ function NewPollForm({ onDone }: { onDone: (made: boolean) => void }) {
           ))}
           {times.length < 6 && (
             <button type="button" onClick={() => setTimes((list) => [...list, ""])}
-              className="text-sm font-medium text-brand hover:underline">{ui("Add another time")}</button>
+              className="text-sm link">{ui("Add another time")}</button>
           )}
         </div>
         <div className="flex gap-3">
@@ -236,7 +236,7 @@ function NewPollForm({ onDone }: { onDone: (made: boolean) => void }) {
           <button type="button" onClick={() => onDone(false)} className="btn-secondary">{ui("Cancel")}</button>
         </div>
       </fieldset>
-      {error && <p role="alert" className="text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-danger">{ui(error)}</p>}
     </form>
   );
 }

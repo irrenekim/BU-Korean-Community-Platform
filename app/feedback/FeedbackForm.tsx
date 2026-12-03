@@ -98,7 +98,7 @@ function Form({ initialPage, authorName }: { initialPage: string; authorName: st
         <button type="submit" disabled={sending} className="btn-primary">{sending ? ui("Sending…") : ui("Send feedback")}</button>
         <span className="muted">{ui("Only administrators can read your feedback.")}</span>
       </div>
-      {error && <p role="alert" className="text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-danger">{ui(error)}</p>}
     </form>
   );
 }

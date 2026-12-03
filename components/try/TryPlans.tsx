@@ -251,7 +251,7 @@ function Friends() {
               <input autoFocus value={handle} onChange={(e) => setHandle(e.target.value)} maxLength={20} placeholder={ui("irenekim")} aria-label={ui("Username")}
                 autoComplete="off" className="min-w-0 flex-1 bg-transparent py-2.5 outline-none" />
             </div>
-            {message && <p role="status" className={`text-sm ${message.ok ? "text-green-700" : "text-brand"}`}>{ui(message.text, message.values)}</p>}
+            {message && <p role="status" className={`text-sm ${message.ok ? "text-green-700" : "text-danger"}`}>{ui(message.text, message.values)}</p>}
             <div className="flex gap-2">
               <button type="submit" disabled={!handle.trim()} className="btn-primary">{editing ? ui("Continue") : ui("Save username")}</button>
               {editing && <button type="button" onClick={() => setEditing(false)} className="btn-secondary">{ui("Cancel")}</button>}
@@ -275,7 +275,7 @@ function Friends() {
             <button type="submit" disabled={!search.trim()} className="btn-primary">{ui("Send request")}</button>
           </div>
           <p className="text-xs text-gray-500">{ui("Try @seojin or @hyejin.")}</p>
-          {message && <p role="status" className={`text-sm ${message.ok ? "text-green-700" : "text-brand"}`}>{ui(message.text, message.values)}</p>}
+          {message && <p role="status" className={`text-sm ${message.ok ? "text-green-700" : "text-danger"}`}>{ui(message.text, message.values)}</p>}
         </form>
         {demo.incoming.length > 0 && (
           <section className="card p-5">
@@ -308,7 +308,7 @@ function Friends() {
         <section className="card p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="section-title truncate">{ui("You’re @{0}", { 0: demo.username })}</h2>
-            {changesLeft > 0 && <button type="button" onClick={() => { setEditing(true); setMessage(null); }} className="shrink-0 text-sm font-semibold text-brand hover:underline">{ui("Change")}</button>}
+            {changesLeft > 0 && <button type="button" onClick={() => { setEditing(true); setMessage(null); }} className="shrink-0 text-sm link">{ui("Change")}</button>}
           </div>
           <p className="muted mt-1">{ui("Send this link. Anyone with a BU account who opens it can add you in one tap.")}</p>
           <p className="mt-3 truncate rounded-xl bg-gray-100 px-3 py-2 text-sm">bukorean.vercel.app/plans?add={demo.username}</p>

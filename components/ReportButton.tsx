@@ -47,7 +47,7 @@ export default function ReportButton({ postId, onReported }: { postId: number; o
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className="ml-auto text-sm font-medium text-gray-400 hover:text-brand">
+        className="ml-auto text-sm font-medium text-gray-400 hover:text-danger">
         {ui("Report")}
       </button>
     );
@@ -79,7 +79,7 @@ export default function ReportButton({ postId, onReported }: { postId: number; o
         </button>
         <span className="muted text-xs">{ui("Only the team sees reports. The poster isn't told who reported.")}</span>
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-brand">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
     </div>
   );
 }

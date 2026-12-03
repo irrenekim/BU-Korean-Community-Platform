@@ -95,7 +95,7 @@ export default function CategoryFilters({
       )}
 
       {value && (
-        <button type="button" onClick={() => { setInput(""); apply(""); }} className="text-sm font-medium text-brand hover:underline">{ui("Clear filter “{0}”", {0: value})}
+        <button type="button" onClick={() => { setInput(""); apply(""); }} className="text-sm link">{ui("Clear filter “{0}”", {0: value})}
         </button>
       )}
     </div>

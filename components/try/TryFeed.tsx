@@ -107,15 +107,15 @@ function PostRow({ post, onEdit, onReported }: { post: DemoPost; onEdit: () => v
       <Avatar name={author} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 truncate text-sm"><span className="font-bold">{author}</span>
+          <p className="min-w-0 truncate text-sm"><span className="font-semibold">{author}</span>
             <span className="ml-2 text-gray-500">{timeAgo(isoMinutesAgo(post.minutesAgo), language)}</span></p>
           {mine ? (
             <span className="ml-auto flex gap-3 text-sm font-medium text-gray-500">
               <button type="button" onClick={onEdit} className="hover:text-ink">{ui("Edit")}</button>
-              <button type="button" onClick={() => demo.deletePost(post.id)} className="hover:text-brand">{ui("Delete")}</button>
+              <button type="button" onClick={() => demo.deletePost(post.id)} className="hover:text-danger">{ui("Delete")}</button>
             </span>
           ) : !reporting && (
-            <button type="button" onClick={() => setReporting(true)} className="ml-auto text-sm font-medium text-gray-400 hover:text-brand">{ui("Report")}</button>
+            <button type="button" onClick={() => setReporting(true)} className="ml-auto text-sm font-medium text-gray-400 hover:text-danger">{ui("Report")}</button>
           )}
         </div>
         <p className="mt-1"><span className="tag">{post.tag}</span></p>
@@ -204,13 +204,13 @@ function GameCard({ event, when, dday }: { event: DemoEvent; when: string; dday:
     <div className="card flex flex-col gap-2 p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="tag">{ui(event.sport)}</span>
-        <span className="rounded-lg bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-dark">{dday}</span>
+        <span className="text-xs font-semibold text-gray-500">{dday}</span>
       </div>
       <h3 className="font-bold">{event.title}</h3>
       <p className="text-sm text-gray-500">{when} · {event.location}</p>
       <span className="flex gap-1" aria-hidden>
         {Array.from({ length: event.capacity }, (_, i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < event.going.length ? (event.going[i] === ME ? "bg-ink" : "bg-brand") : "bg-gray-200"}`} />
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < event.going.length ? (event.going[i] === ME ? "bg-brand" : full ? "bg-amber-500" : "bg-ink") : "bg-gray-200"}`} />
         ))}
       </span>
       <p className="text-sm font-semibold">
@@ -223,10 +223,10 @@ function GameCard({ event, when, dday }: { event: DemoEvent; when: string; dday:
             <span className={`rounded-full px-2.5 py-1 text-xs font-bold bg-gray-100 text-ink`}>
               {going ? ui("You’re going") : ui("Waitlist #{0}", { 0: waitPos })}
             </span>
-            <button type="button" onClick={() => demo.leave(event.id)} className="ml-auto text-sm font-semibold text-gray-500 hover:text-brand">{ui("Leave")}</button>
+            <button type="button" onClick={() => demo.leave(event.id)} className="ml-auto text-sm font-semibold text-gray-500 hover:text-danger">{ui("Leave")}</button>
           </>
         ) : (
-          <button type="button" onClick={() => demo.join(event.id)} className="btn-primary w-full py-2 text-sm">{full ? ui("Join the waitlist") : ui("I’m going")}</button>
+          <button type="button" onClick={() => demo.join(event.id)} className="btn-primary py-2 text-sm">{full ? ui("Join the waitlist") : ui("I’m going")}</button>
         )}
       </div>
     </div>

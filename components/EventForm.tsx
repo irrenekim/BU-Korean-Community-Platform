@@ -138,17 +138,17 @@ export default function EventForm({ initial, editing, count, detailsReady = true
         )}
       </div>
 
-      {badTime && <p role="alert" className="text-sm text-brand">{ui("End time must be after the start time.")}</p>}
-      {noDays && <p role="alert" className="text-sm text-brand">{ui("Pick at least one day.")}</p>}
-      {badUntil && <p role="alert" className="text-sm text-brand">{ui("The last date can’t be before the start date.")}</p>}
-      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
+      {badTime && <p role="alert" className="text-sm text-danger">{ui("End time must be after the start time.")}</p>}
+      {noDays && <p role="alert" className="text-sm text-danger">{ui("Pick at least one day.")}</p>}
+      {badUntil && <p role="alert" className="text-sm text-danger">{ui("The last date can’t be before the start date.")}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{ui(error)}</p>}
       <p className="text-xs text-gray-500">{summary(draft, ui, locale)}</p>
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={badTime || noDays || badUntil} className="btn-primary">{ui("Save")}</button>
         <button type="button" onClick={onCancel} className="btn-secondary">{ui("Cancel")}</button>
         {onDelete && (
-          <button type="button" onClick={onDelete} className="btn-ghost ml-auto text-brand">
+          <button type="button" onClick={onDelete} className="btn-ghost ml-auto text-danger">
             {count > 1 ? ui("Delete all {0} days", { 0: count }) : ui("Delete")}
           </button>
         )}

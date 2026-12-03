@@ -26,7 +26,7 @@ type MyReport = {
 const REPORT_STATUS: Record<ReportStatus, { label: string; className: string }> = {
   new: { label: "Waiting for review", className: "bg-gray-100 text-gray-600" },
   reviewed: { label: "Team took action", className: "bg-green-100 text-green-800" },
-  dismissed: { label: "Reviewed, no action", className: "bg-brand-soft text-brand-dark" },
+  dismissed: { label: "Reviewed, no action", className: "bg-gray-100 text-gray-700" },
 };
 
 export default function MyReportsFeedback() {
@@ -68,7 +68,7 @@ export default function MyReportsFeedback() {
 
       </div>
 
-      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{ui(error)}</p>}
 
       <div>
         {
@@ -96,12 +96,12 @@ export default function MyReportsFeedback() {
                     {report.withdrawn && where && (
                       <p className="mt-1 text-sm">
                         <span className="text-gray-600">{ui("The post is back in {0}.", {0: ui(where.label)})}</span>{" "}
-                        <Link href={`/${where.slug}?post=${report.post_id}`} className="font-semibold text-brand hover:underline">{ui("View post")}</Link>
+                        <Link href={`/${where.slug}?post=${report.post_id}`} className="link">{ui("View post")}</Link>
                       </p>
                     )}
                     {report.status === "new" && !report.withdrawn && (
                       <button type="button" disabled={busy === report.id} onClick={() => void withdraw(report.id)}
-                        className="mt-1 text-sm font-semibold text-brand hover:underline disabled:opacity-40">{ui("Withdraw report")}</button>
+                        className="mt-1 text-sm link disabled:opacity-40">{ui("Withdraw report")}</button>
                     )}
                   </li>
                 );

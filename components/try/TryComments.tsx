@@ -68,7 +68,7 @@ export default function TryComments({ post }: { post: DemoPost }) {
           <div className="mt-1 flex gap-3 px-1 text-xs font-semibold text-gray-500">
             <button type="button" onClick={() => startReply(comment)} className="hover:text-ink">{ui("Reply")}</button>
             {comment.author === null && (
-              <button type="button" onClick={() => demo.deleteComment(post.id, comment.id)} className="hover:text-brand">{ui("Delete")}</button>
+              <button type="button" onClick={() => demo.deleteComment(post.id, comment.id)} className="hover:text-danger">{ui("Delete")}</button>
             )}
           </div>
         </div>

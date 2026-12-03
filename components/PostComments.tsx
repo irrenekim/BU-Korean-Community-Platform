@@ -215,7 +215,7 @@ export default function PostComments({ postId, userId, authorName, postAuthorId,
             )}
             {comment.author_id === userId && (
               <button type="button" disabled={busy} onClick={() => void remove(comment, replyCount)}
-                className="hover:text-brand disabled:opacity-40">{ui("Delete")}</button>
+                className="hover:text-danger disabled:opacity-40">{ui("Delete")}</button>
             )}
           </div>
         </div>
@@ -306,7 +306,7 @@ export default function PostComments({ postId, userId, authorName, postAuthorId,
               </p>
             )}
           </form>
-          {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
+          {error && <p role="alert" className="text-sm text-danger">{ui(error)}</p>}
         </section>
       )}
     </div>
