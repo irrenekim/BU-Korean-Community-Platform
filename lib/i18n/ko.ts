@@ -720,4 +720,7 @@ export const ko: Record<string, string> = {
   "Reviewed, no action": "검토 완료 · 조치 없음",
   "Some of this couldn’t load. Try again later.": "일부 내용을 불러오지 못했어요. 나중에 다시 시도해 주세요.",
   "Couldn’t withdraw it. The team may have already reviewed it.": "신고를 취소하지 못했어요. 운영팀이 이미 검토했을 수 있어요.",
+  "Withdrawn": "취소됨",
+  "The post is back in {0}.": "게시물이 {0}에 다시 보여요.",
+  "View post": "게시물 보기",
 };

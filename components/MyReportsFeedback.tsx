@@ -7,6 +7,7 @@ import { useSupabase } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
 import { FEEDBACK_STATUS, KINDS, type FeedbackItem } from "@/lib/feedback";
 import { REASONS } from "./ReportButton";
+import { categories, type CategorySlug } from "@/lib/categories";
 
 // My settings → "My reports & feedback": what you've sent and what the team did with it.
 // Nobody else sees this (database rules only return your own rows).
@@ -14,6 +15,8 @@ import { REASONS } from "./ReportButton";
 type ReportStatus = "new" | "reviewed" | "dismissed";
 type MyReport = {
   id: number;
+  post_id: number;
+  withdrawn?: boolean;
   reason: string;
   details: string | null;
   status: ReportStatus;
@@ -42,7 +45,7 @@ export default function MyReportsFeedback() {
       const [fb, rp] = await Promise.all([
         supabase.from("feedback").select("id,author_name,kind,page,message,status,created_at")
           .order("created_at", { ascending: false }).limit(50),
-        supabase.from("reports").select("id,reason,details,status,created_at,posts(title,category)")
+        supabase.from("reports").select("id,post_id,reason,details,status,created_at,posts(title,category)")
           .order("created_at", { ascending: false }).limit(50),
       ]);
       if (ignore) return;
@@ -59,12 +62,13 @@ export default function MyReportsFeedback() {
     const { error: deleteError } = await supabase.from("reports").delete().eq("id", id).eq("status", "new").select("id").single();
     setBusy(null);
     if (deleteError) return setError("Couldn’t withdraw it. The team may have already reviewed it.");
-    setReports((list) => list?.filter((r) => r.id !== id) ?? null);
+    // Keep it in the list, marked withdrawn, with a link back to the post.
+    setReports((list) => list?.map((r) => (r.id === id ? { ...r, withdrawn: true } : r)) ?? null);
   }
 
   const tabs = [
     { id: "feedback" as const, label: "Feedback", count: feedback?.length },
-    { id: "reports" as const, label: "Reports", count: reports?.length },
+    { id: "reports" as const, label: "Reports", count: reports?.filter((r) => !r.withdrawn).length },
   ];
 
   return (
@@ -112,7 +116,11 @@ export default function MyReportsFeedback() {
           ) : (
             <ul className="divide-y divide-gray-100">
               {reports.map((report) => {
-                const status = REPORT_STATUS[report.status] ?? REPORT_STATUS.new;
+                const status = report.withdrawn
+                  ? { label: "Withdrawn", className: "bg-gray-100 text-gray-500" }
+                  : REPORT_STATUS[report.status] ?? REPORT_STATUS.new;
+                const category = report.posts?.category as CategorySlug | undefined;
+                const where = categories.find((c) => c.slug === category);
                 return (
                   <li key={report.id} className="py-3 first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center gap-1.5 text-sm">
@@ -124,9 +132,15 @@ export default function MyReportsFeedback() {
                       {report.posts?.title ?? ui("Post was removed")}
                     </p>
                     {report.details && <p className="mt-0.5 line-clamp-2 break-words text-sm text-gray-600">{report.details}</p>}
-                    {report.status === "new" && (
+                    {report.withdrawn && where && (
+                      <p className="mt-1 text-sm">
+                        <span className="text-gray-600">{ui("The post is back in {0}.", {0: ui(where.label)})}</span>{" "}
+                        <Link href={`/${where.slug}?post=${report.post_id}`} className="font-semibold text-brand hover:underline">{ui("View post")}</Link>
+                      </p>
+                    )}
+                    {report.status === "new" && !report.withdrawn && (
                       <button type="button" disabled={busy === report.id} onClick={() => void withdraw(report.id)}
-                        className="mt-1 text-sm font-medium text-brand hover:underline disabled:opacity-40">{ui("Withdraw report")}</button>
+                        className="mt-1 text-sm font-semibold text-brand hover:underline disabled:opacity-40">{ui("Withdraw report")}</button>
                     )}
                   </li>
                 );
