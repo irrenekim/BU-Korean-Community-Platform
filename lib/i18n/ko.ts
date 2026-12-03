@@ -742,7 +742,7 @@ export const ko: Record<string, string> = {
   "EC 101 midterm study group": "EC 101 중간고사 스터디",
   "Find a time without the group-chat poll": "단톡방 투표 없이 시간 맞추기",
   "Get started": "시작하기",
-  "Good afternoon, Irene": "좋은 오후예요, Irene님",
+  "Good afternoon, Terrier": "좋은 오후예요, 테리어님",
   "In the app, it uses your real classes and your friends’ schedules. Friends only see “Busy”.": "실제 앱에서는 내 수업과 친구들의 일정으로 계산해요. 친구에게는 ‘바쁨’으로만 보여요.",
   "January to May · 5 minutes to West Campus": "1월~5월 · 웨스트 캠퍼스까지 5분",
   "Korean Community @ BU · Made by BU LIKELION": "BU 한인 커뮤니티 · BU 멋쟁이사자처럼 제작",
