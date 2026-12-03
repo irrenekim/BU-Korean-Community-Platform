@@ -30,9 +30,8 @@ export function shortWhen(iso: string, language: "en" | "ko" = "en") {
   return `${date.toLocaleDateString(language === "ko" ? "ko-KR" : "en-US", { weekday: "short", month: "short", day: "numeric" })} · ${date.toLocaleTimeString(language === "ko" ? "ko-KR" : "en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
-// Same soft color for the same name every time
-const avatarColors = ["bg-rose-100 text-rose-700", "bg-amber-100 text-amber-800", "bg-emerald-100 text-emerald-700",
-  "bg-sky-100 text-sky-700", "bg-violet-100 text-violet-700", "bg-teal-100 text-teal-700"];
+// One calm, neutral color for every avatar (keeps the page to a single accent color).
+const avatarColors = ["bg-gray-100 text-gray-700 ring-1 ring-gray-200"];
 export function avatarColor(name: string | null | undefined) {
   let hash = 0;
   for (const char of name || "") hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
