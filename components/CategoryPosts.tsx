@@ -241,7 +241,7 @@ const { data, count, error } = await query
                       <h3 className="mt-2 break-words text-[17px] font-bold leading-snug">{post.title}</h3>
                       <p className="mt-1 break-words whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700">{post.body}</p>
                       <PostImages paths={post.image_paths} />
-                      <PostComments postId={post.id} userId={userId} authorName={authorName} />
+                      <PostComments postId={post.id} userId={userId} authorName={authorName} postAuthorId={post.author_id} postAuthorName={post.author_name} />
                     </div>
                   </article>
                 </li>

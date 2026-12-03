@@ -8,6 +8,7 @@ import { categories } from "@/lib/categories";
 import TodayDashboard from "@/components/TodayDashboard";
 import Avatar from "@/components/Avatar";
 import Icon from "@/components/icons";
+import { LanguageToggle } from "@/components/LanguagePicker";
 
 // Example posts for the logged-out intro, so visitors see what the site is for.
 const samples = [
@@ -34,7 +35,8 @@ export default function HomePage() {
   }
 
   return (
-    <main className="px-4 py-8 lg:px-8 lg:py-14">
+    <main className="px-4 py-6 lg:px-8 lg:py-8">
+      <div className="mx-auto mb-6 flex max-w-[960px] justify-end lg:mb-10"><LanguageToggle /></div>
       <div className="mx-auto grid max-w-[960px] items-center gap-10 md:grid-cols-[1.1fr_1fr]">
         <div>
           <h1 className="text-[40px] font-extrabold leading-[1.1] tracking-tight sm:text-[52px]">{ui("Where BU Korean")}<br />{ui("students connect")}</h1>

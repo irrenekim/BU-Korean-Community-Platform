@@ -7,7 +7,7 @@ import { useSupabase } from "@/lib/supabase/client";
 import AddToCalendar from "@/components/AddToCalendar";
 import Avatar from "@/components/Avatar";
 import {
-  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, minutesLabel, addDays, freeSlots, mergeBusy, rangeLabel, sameDay, type Block,
+  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, addDays, freeSlots, mergeBusy, rangeLabel, sameDay, type Block,
 } from "@/lib/schedule";
 import type { Friend, MyEvent } from "./usePlans";
 
@@ -82,6 +82,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
   const notBefore = dayOffset === 0 ? now.getHours() * 60 + now.getMinutes() : DAY_START;
   const everyoneBusy = mergeBusy(people.flatMap((p) => p.busy));
   const slots = freeSlots(everyoneBusy, minutes, notBefore);
+  const nowMin = dayOffset === 0 && notBefore > DAY_START && notBefore < DAY_END ? notBefore : null;
 
   if (friends.length === 0) {
     return (
@@ -141,14 +142,50 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
 
       {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <div className="space-y-5">
+        {/* Timeline: each person's busy times, then the shared free times, on an hourly grid */}
+        <section className="card overflow-x-auto p-5">
+          <div className="min-w-[640px] space-y-2">
+            <div className="flex items-end gap-2">
+              <span className="w-28 shrink-0" />
+              <div className="relative h-4 flex-1 text-[11px] text-gray-500">
+                {HOURS.map((h, i) => (
+                  <span key={h} className="absolute top-0 whitespace-nowrap"
+                    style={{ left: `${pct(h * 60)}%`, transform: i === 0 ? "none" : i === HOURS.length - 1 ? "translateX(-100%)" : "translateX(-50%)" }}>
+                    {hourLabel(h, language)}
+                  </span>
+                ))}
+              </div>
+            </div>
+            {people.map((p) => (
+              <Row key={p.id} label={p.name} avatar={p.id === "me" ? null : p.name} nowMin={nowMin}>
+                {p.busy.map((b, i) => (
+                  <Bar key={i} start={b.start} end={b.end} className="bg-gray-400/70" title={b.label ?? ui("Busy")} />
+                ))}
+              </Row>
+            ))}
+            <Row label={ui("Everyone")} strong nowMin={nowMin}>
+              {freeSlots(everyoneBusy, 15, notBefore).map((s) => (
+                <Bar key={s.start} start={s.start} end={s.end} className="bg-green-500/80" title={ui("Everyone’s free")} showTime />
+              ))}
+              {chosen && <Bar start={chosen.start} end={chosen.end} className="bg-ink ring-2 ring-paper" title={ui("Your pick")} />}
+            </Row>
+            <div className="ml-30 flex flex-wrap gap-4 pt-1 text-xs text-gray-500">
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-gray-400/70" />{ui("Busy")}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-green-500/80" />{ui("Everyone’s free")}</span>
+              {nowMin !== null && <span className="inline-flex items-center gap-1.5"><span className="h-3 w-0.5 rounded bg-brand" />{ui("Now")}</span>}
+            </div>
+          </div>
+          <p className="muted mt-3">{ui("Friends see “Busy” unless someone chose to show a class name.")}</p>
+        </section>
+
         <section className="card p-5">
           <h2 className="section-title">{picked.length ? ui("Everyone’s free") : ui("You’re free")}</h2>
           <p className="muted">{day.toLocaleDateString(locale, { weekday: "long", month: "short", day: "numeric" })}</p>
           {slots.length === 0 ? (
             <p className="mt-3 text-sm">{ui("No {0} gap that works for everyone. Try another day or a shorter time.", {0: minutes < 60 ? ui("{0}-minute", {0: minutes}) : ui("{0}-hour", {0: minutes / 60})})}</p>
           ) : (
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {slots.map((slot) => {
                 const pick = { start: slot.start, end: slot.start + minutes };
                 const active = chosen?.start === pick.start;
@@ -166,7 +203,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
             </ul>
           )}
           {chosen && (
-            <div className="mt-4 space-y-2 rounded-2xl bg-brand-soft p-4">
+            <div className="mt-4 space-y-2 rounded-2xl bg-brand-soft p-4 sm:max-w-md">
               <p className="text-sm font-bold text-brand-dark">{ui("New plan · ")}{rangeLabel(chosen.start, chosen.end, language)}</p>
               <p className="text-sm text-gray-700">{ui("With ")}{people.slice(1).map((p) => p.name).join(", ") || ui("just you")}</p>
               <AddToCalendar event={{
@@ -177,58 +214,55 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
             </div>
           )}
         </section>
-
-        {/* Timeline: each person's busy times, then the shared free times */}
-        <section className="card overflow-x-auto p-5">
-          <div className="min-w-[520px] space-y-2">
-            <div className="ml-30 flex justify-between text-[11px] text-gray-400">
-              {[8, 11, 14, 17, 20, 23].map((h) => <span key={h}>{minutesLabel(h * 60, language)}</span>)}
-            </div>
-            {people.map((p) => (
-              <Row key={p.id} label={p.name} avatar={p.id === "me" ? null : p.name}>
-                {p.busy.map((b, i) => (
-                  <Bar key={i} start={b.start} end={b.end} className="bg-gray-300" title={b.label ?? ui("Busy")} />
-                ))}
-              </Row>
-            ))}
-            <Row label={ui("Everyone")} strong>
-              {freeSlots(everyoneBusy, 15, notBefore).map((s) => (
-                <Bar key={s.start} start={s.start} end={s.end} className="bg-green-500/80" title={ui("Everyone’s free")} />
-              ))}
-              {chosen && <Bar start={chosen.start} end={chosen.end} className="bg-ink ring-2 ring-paper" title={ui("Your pick")} />}
-            </Row>
-            <div className="ml-30 flex gap-4 pt-1 text-xs text-gray-500">
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-gray-300" />{ui("Busy")}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-green-500/80" />{ui("Everyone’s free")}</span>
-            </div>
-          </div>
-          <p className="muted mt-3">{ui("Friends see “Busy” unless someone chose to show a class name.")}</p>
-        </section>
       </div>
     </div>
   );
 }
 
-function Row({ label, avatar, strong, children }: { label: string; avatar?: string | null; strong?: boolean; children: React.ReactNode }) {
+const HOURS = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => DAY_START / 60 + i);
+const pct = (min: number) => ((min - DAY_START) / (DAY_END - DAY_START)) * 100;
 
+// Short hour labels so every hour fits: "8am", "12pm" / "8시", "13시".
+function hourLabel(hour: number, language: "en" | "ko") {
+  if (language === "ko") return `${hour}시`;
+  return `${hour % 12 === 0 ? 12 : hour % 12}${hour < 12 ? "am" : "pm"}`;
+}
+
+function Row({ label, avatar, strong, nowMin, children }: {
+  label: string; avatar?: string | null; strong?: boolean; nowMin: number | null; children: React.ReactNode;
+}) {
   return (
     <div className="flex items-center gap-2">
       <span className={`flex w-28 shrink-0 items-center gap-1.5 truncate text-sm ${strong ? "font-bold" : ""}`}>
         {avatar && <Avatar name={avatar} size="sm" />}{label}
       </span>
-      <div className="relative h-7 flex-1 overflow-hidden rounded-lg bg-gray-50 ring-1 ring-gray-200">{children}</div>
+      <div className="relative h-9 flex-1 overflow-hidden rounded-lg bg-gray-50 ring-1 ring-gray-200">
+        {/* Hour lines (solid) and half-hour lines (faint) */}
+        {HOURS.slice(1, -1).map((h) => (
+          <span key={h} aria-hidden className="absolute inset-y-0 w-px bg-gray-200" style={{ left: `${pct(h * 60)}%` }} />
+        ))}
+        {HOURS.slice(0, -1).map((h) => (
+          <span key={`${h}-half`} aria-hidden className="absolute inset-y-0 w-px bg-gray-200/50" style={{ left: `${pct(h * 60 + 30)}%` }} />
+        ))}
+        {children}
+        {nowMin !== null && <span aria-hidden className="absolute inset-y-0 z-10 w-0.5 bg-brand" style={{ left: `${pct(nowMin)}%` }} />}
+      </div>
     </div>
   );
 }
 
-function Bar({ start, end, className, title }: { start: number; end: number; className: string; title: string }) {
+function Bar({ start, end, className, title, showTime }: { start: number; end: number; className: string; title: string; showTime?: boolean }) {
   const { language } = useLanguage();
-  const span = DAY_END - DAY_START;
   const s = Math.max(start, DAY_START);
   const e = Math.min(end, DAY_END);
   if (e <= s) return null;
   return (
-    <span title={`${title}: ${rangeLabel(start, end, language)}`} className={`absolute inset-y-1 rounded-md ${className}`}
-      style={{ left: `${((s - DAY_START) / span) * 100}%`, width: `${((e - s) / span) * 100}%` }} />
+    <span title={`${title}: ${rangeLabel(start, end, language)}`}
+      className={`absolute inset-y-1 flex items-center overflow-hidden rounded-md px-1.5 ${className}`}
+      style={{ left: `${pct(s)}%`, width: `${pct(e) - pct(s)}%` }}>
+      {showTime && e - s >= 120 && (
+        <span className="truncate text-[11px] font-semibold text-white">{rangeLabel(start, end, language)}</span>
+      )}
+    </span>
   );
 }
