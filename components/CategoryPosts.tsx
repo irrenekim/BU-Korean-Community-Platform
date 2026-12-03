@@ -79,6 +79,36 @@ function SignedInPosts({ slug, userId, authorName }: {
     return () => { ignore = true; };
   }, [supabase]);
 
+  // Opened from a link like /academics?post=123 (e.g. after withdrawing a report):
+  // jump to the page the post is on, then scroll to it and highlight it.
+  const [focusId, setFocusId] = useState<number | null>(null);
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("post"));
+    if (!Number.isInteger(id) || id <= 0) return;
+    let ignore = false;
+    (async () => {
+      const { data: target } = await supabase.from("posts").select("id,created_at").eq("id", id).eq("category", slug).maybeSingle();
+      if (ignore || !target) return;
+      const { count } = await supabase.from("posts").select("id", { count: "exact", head: true })
+        .eq("category", slug).gt("created_at", target.created_at);
+      if (ignore) return;
+      setLoading(true);
+      setPage(Math.floor((count ?? 0) / pageSize));
+      setFocusId(id);
+    })();
+    return () => { ignore = true; };
+  }, [supabase, slug]);
+
+  useEffect(() => {
+    if (!focusId || loading) return;
+    const element = document.getElementById(`post-${focusId}`);
+    if (!element) return;
+    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    history.replaceState(null, "", window.location.pathname);
+    const timer = setTimeout(() => setFocusId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [focusId, loading, posts]);
+
   function hideReported(postId: number) {
     setReported((current) => new Set(current).add(postId));
     setNotice("Thanks for reporting. We've hidden that post for you, and the team will review it.");
@@ -220,7 +250,7 @@ const { data, count, error } = await query
           ) : (
             <ul className="card divide-y divide-gray-100 overflow-hidden">
               {posts.filter((post) => !reported.has(post.id)).map((post) => (
-                <li key={post.id}>
+                <li key={post.id} id={`post-${post.id}`} className={`scroll-mt-24 transition-colors duration-700 ${focusId === post.id ? "bg-brand-soft" : ""}`}>
                   <article className="flex gap-3 px-4 py-4 sm:px-5">
                     <Avatar name={post.author_name} />
                     <div className="min-w-0 flex-1">

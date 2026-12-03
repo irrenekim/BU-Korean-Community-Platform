@@ -25,6 +25,7 @@ export default function SettingsPage() {
         <h1 className="text-[28px] font-extrabold tracking-tight">{ui("My settings")}</h1>
       </div>
       <LanguagePicker />
+      {isLoaded && session && <MyReportsFeedback />}
       <ThemePicker />
       <Link href="/feedback?from=/settings" className="card flex items-center gap-3 p-5 transition hover:ring-gray-300">
         <Icon name="feedback" className="h-6 w-6 text-brand" />
@@ -151,8 +152,6 @@ function Settings({ userEmail }: { userEmail: string }) {
           </ul>
         )}
       </section>
-
-      <MyReportsFeedback />
     </>
   );
 }
