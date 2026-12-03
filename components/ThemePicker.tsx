@@ -7,7 +7,8 @@ import { THEMES, applyTheme, saveTheme, savedMode, savedTheme, type ModeChoice, 
 
 // My settings → Appearance: pick a color theme and light / dark mode.
 // Saved in this browser, so it works even before logging in.
-export default function ThemePicker() {
+// `bare` drops the card and heading, for showing the picker inside another section.
+export default function ThemePicker({ bare = false }: { bare?: boolean } = {}) {
   const { t: ui } = useLanguage();
   // Read the saved choice in the browser only (the server can't see it)
   const theme = useSyncExternalStore(subscribe, savedTheme, () => "minimal" as ThemeId);
@@ -19,8 +20,8 @@ export default function ThemePicker() {
   }
 
   return (
-    <section className="card space-y-5 p-5" aria-labelledby="appearance-heading">
-      <div>
+    <section className={bare ? "space-y-5" : "card space-y-5 p-5"} aria-labelledby="appearance-heading">
+      <div className={bare ? "sr-only" : ""}>
         <h2 id="appearance-heading" className="section-title">{ui("Appearance")}</h2>
       </div>
 
