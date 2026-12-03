@@ -8,6 +8,7 @@ import { useSupabase } from "@/lib/supabase/client";
 import { dDay, shortWhen, timeAgo } from "@/lib/format";
 import type { CategorySlug } from "@/lib/categories";
 import Avatar from "./Avatar";
+import { PersonButton } from "./PersonCard";
 import Icon from "./icons";
 import { LanguageToggle } from "./LanguagePicker";
 
@@ -134,12 +135,13 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
           ) : (
             <ul className="card divide-y divide-gray-100 overflow-hidden">
               {feed.map((post) => (
-                <li key={post.id}>
-                  <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
+                <li key={post.id} className="relative flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
+                  <PersonButton userId={post.author_id} name={post.author_name} className="relative z-10 shrink-0 self-start rounded-full">
                     <Avatar name={post.author_name} userId={post.author_id} />
+                  </PersonButton>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">
-                        <span className="font-bold">{post.author_name || ui("BU student")}</span>
+                        <PersonButton userId={post.author_id} name={post.author_name} className="relative z-10 font-bold hover:underline">{post.author_name || ui("BU student")}</PersonButton>
                         <span className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</span>
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -148,9 +150,9 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
                         </span>
                         {post.tag && <span className="tag">{post.tag}</span>}
                       </span>
-                      <span className="mt-1.5 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
+                      {/* The title link stretches over the whole row, so tapping anywhere else still opens the post's tab. */}
+                      <Link href={`/${post.category}`} className="mt-1.5 block break-words text-[16px] font-bold leading-snug after:absolute after:inset-0">{post.title}</Link>
                     </span>
-                  </Link>
                 </li>
               ))}
             </ul>
