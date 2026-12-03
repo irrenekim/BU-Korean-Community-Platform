@@ -5,19 +5,19 @@ export const categories = [
     slug: "academics",
     label: "Academics",
     emoji: "📚",
-    description: "Study partners, notes, and course tips — filter by course or major.",
+    description: "Find study partners and share course tips.",
   },
   {
     slug: "sports",
     label: "Sports",
     emoji: "⚽",
-    description: "Pickup games and match viewings — find people to play with.",
+    description: "Join pickup games and watch parties.",
   },
   {
     slug: "housing",
     label: "Housing",
     emoji: "🏠",
-    description: "Roommates, sublets, and listings — search by neighborhood.",
+    description: "Find roommates and housing near BU.",
   },
 ] as const;
 

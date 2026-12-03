@@ -70,7 +70,7 @@ export const ko: Record<string, string> = {
   "Log in to see your settings": "로그인하고 내 설정 보기",
   "Contact & notifications": "연락처 및 알림",
   "Phone number (optional)": "전화번호 (선택)",
-  "Only you can see this. Korean 010 numbers work as typed; for other countries start with + and the country code.": "본인만 볼 수 있어요. 한국 번호는 010으로, 다른 국가 번호는 +와 국가번호로 시작해 입력하세요.",
+ "Only you can see this. Use +country code for international numbers.": "본인만 볼 수 있어요. 해외 번호는 +국가번호로 입력하세요.",
   "Email me about new posts I follow": "팔로우한 주제의 새 글을 이메일로 받기",
   "Text me too ": "문자 알림도 받기 ",
   "(coming soon)": "(준비 중)",
