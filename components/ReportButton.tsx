@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useSupabase } from "@/lib/supabase/client";
 
-const REASONS = [
+export const REASONS = [
   { value: "spam", label: "Spam or ad" },
   { value: "harassment", label: "Harassment or hate" },
   { value: "inappropriate", label: "Inappropriate content" },

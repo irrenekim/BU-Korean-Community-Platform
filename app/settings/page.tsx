@@ -10,6 +10,7 @@ import type { CategorySlug } from "@/lib/categories";
 import { normalizePhone } from "@/lib/phone";
 import LanguagePicker from "@/components/LanguagePicker";
 import ThemePicker from "@/components/ThemePicker";
+import MyReportsFeedback from "@/components/MyReportsFeedback";
 import Icon from "@/components/icons";
 import Link from "next/link";
 
@@ -150,6 +151,8 @@ function Settings({ userEmail }: { userEmail: string }) {
           </ul>
         )}
       </section>
+
+      <MyReportsFeedback />
     </>
   );
 }
