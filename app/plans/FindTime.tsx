@@ -108,7 +108,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
                 <button key={f.friend_id} type="button" aria-pressed={on}
                   onClick={() => { setChosen(null); setPicked(on ? picked.filter((p) => p !== f.friend_id) : [...picked, f.friend_id]); }}
                   className={`chip gap-2 pl-1.5 ${on ? "chip-on" : ""}`}>
-                  <Avatar name={f.display_name || f.username} size="sm" />
+                  <Avatar name={f.display_name || f.username} userId={f.friend_id} size="sm" />
                   {f.display_name || f.username}
                 </button>
               );
@@ -160,7 +160,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
               </div>
             </div>
             {people.map((p) => (
-              <Row key={p.id} label={p.name} avatar={p.id === "me" ? null : p.name} nowMin={nowMin}>
+              <Row key={p.id} label={p.name} avatar={p.id === "me" ? null : p.name} avatarId={p.id === "me" ? null : p.id} nowMin={nowMin}>
                 {p.busy.map((b, i) => (
                   <Bar key={i} start={b.start} end={b.end} className="bg-gray-400/70" title={b.label ?? ui("Busy")} />
                 ))}
@@ -230,13 +230,13 @@ function hourLabel(hour: number, language: "en" | "ko") {
   return `${hour % 12 === 0 ? 12 : hour % 12}${hour < 12 ? "am" : "pm"}`;
 }
 
-function Row({ label, avatar, strong, nowMin, children }: {
-  label: string; avatar?: string | null; strong?: boolean; nowMin: number | null; children: React.ReactNode;
+function Row({ label, avatar, avatarId, strong, nowMin, children }: {
+  label: string; avatar?: string | null; avatarId?: string | null; strong?: boolean; nowMin: number | null; children: React.ReactNode;
 }) {
   return (
     <div className="flex items-center gap-2">
       <span className={`flex w-28 shrink-0 items-center gap-1.5 truncate text-sm ${strong ? "font-bold" : ""}`}>
-        {avatar && <Avatar name={avatar} size="sm" />}{label}
+        {avatar && <Avatar name={avatar} userId={avatarId} size="sm" />}{label}
       </span>
       <div className="relative h-9 flex-1 overflow-hidden rounded-lg bg-gray-50 ring-1 ring-gray-200">
         {/* Hour lines (solid) and half-hour lines (faint) */}

@@ -222,7 +222,7 @@ const { data, count, error } = await query
         ) : (
           <button type="button" onClick={() => { setEditor("new"); setNotice(""); }}
             className="card flex w-full items-center gap-3 p-3 pr-4 text-left transition hover:ring-gray-300">
-            <Avatar name={authorName} />
+            <Avatar name={authorName} userId={userId} />
             <span className="flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-500">{ui("Share something with {0}…", {0: ui(label)})}
             </span>
             <span className="hidden items-center gap-1 text-sm font-semibold text-brand sm:flex">
@@ -252,7 +252,7 @@ const { data, count, error } = await query
               {posts.filter((post) => !reported.has(post.id)).map((post) => (
                 <li key={post.id} id={`post-${post.id}`} className={`scroll-mt-24 transition-colors duration-700 ${focusId === post.id ? "bg-brand-soft" : ""}`}>
                   <article className="flex gap-3 px-4 py-4 sm:px-5">
-                    <Avatar name={post.author_name} />
+                    <Avatar name={post.author_name} userId={post.author_id} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="min-w-0 truncate text-sm">

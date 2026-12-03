@@ -187,7 +187,7 @@ export default function PostComments({ postId, userId, authorName, postAuthorId,
     const showTo = isReply && comment.reply_to_name && comment.reply_to_name !== root.author_name;
     return (
       <div className="flex gap-3">
-        <Avatar name={comment.author_name} size="sm" />
+        <Avatar name={comment.author_name} userId={comment.author_id} size="sm" />
         <div className="min-w-0 flex-1">
           <div className={`rounded-xl px-3 py-2 ${comment.is_private ? "border border-dashed border-gray-300 bg-gray-50" : "bg-gray-50"}`}>
             <p className="text-xs text-gray-500">
