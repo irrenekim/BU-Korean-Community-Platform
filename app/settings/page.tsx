@@ -116,7 +116,7 @@ function Settings({ userEmail }: { userEmail: string }) {
         <label className="block text-sm font-medium">{ui("Phone number (optional)")}<input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)}
             placeholder="617-555-1234" autoComplete="tel" maxLength={20}
             className="input" />
-          <span className="mt-1 block text-sm text-gray-500">{ui("Only you can see this. Korean 010 numbers work as typed; for other countries start with + and the country code.")}</span>
+          <span className="mt-1 block text-sm text-gray-500">{ui("Only you can see this. Use +country code for international numbers.")}</span>
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={emailAlerts} onChange={(event) => setEmailAlerts(event.target.checked)} />{ui("Email me about new posts I follow")}{userEmail && <span className="text-gray-500">({userEmail})</span>}
