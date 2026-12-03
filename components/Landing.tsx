@@ -125,10 +125,10 @@ function PhonePreview() {
       <div className="rounded-[54px] bg-white p-3 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
         <div className="relative rounded-[44px] bg-paper px-3.5 pb-24 pt-5">
           <div className="relative mb-3 text-center text-[15px] font-bold">{ui("Home")}
-            <span className="absolute right-0 top-[-3px] grid h-7 w-7 place-items-center rounded-full bg-brand-soft text-[11px] font-extrabold text-brand-dark">IK</span>
+            <span className="absolute right-0 top-[-3px] h-7 w-7 overflow-hidden rounded-full"><LogoMark className="h-7 w-7" /></span>
           </div>
           <p className="text-xs text-gray-500">{ui("Wednesday, Dec 2")}</p>
-          <p className="mb-3 text-[21px] font-extrabold tracking-tight">{ui("Good afternoon, Irene")}</p>
+          <p className="mb-3 text-[21px] font-extrabold tracking-tight">{ui("Good afternoon, Terrier")}</p>
           <div className="mb-3 rounded-3xl bg-ink p-4 text-paper">
             <p className="text-xs font-semibold opacity-70">{ui("Up next")}</p>
             <p className="mt-1 text-3xl font-extrabold tracking-tight">D-3</p>
@@ -169,8 +169,9 @@ function PhonePreview() {
         <p className="text-xs text-gray-500">{ui("Everyone’s free")}</p>
         <p className="text-xl font-extrabold tracking-tight text-brand">12:00–1:00 PM</p>
         <p className="mt-1.5 flex items-center gap-2 text-xs font-bold">
-          <span className="flex -space-x-1.5">
-            {["IK", "MJ", "JH", "SY"].map((initials) => (
+          <span className="flex -space-x-0.5">
+            <span className="h-6 w-6 overflow-hidden rounded-full ring-2 ring-white"><LogoMark className="h-6 w-6" /></span>
+            {["MJ", "JH", "SY"].map((initials) => (
               <span key={initials} className="grid h-6 w-6 place-items-center rounded-full bg-brand-soft text-[9px] font-extrabold text-brand-dark ring-2 ring-white">{initials}</span>
             ))}
           </span>
