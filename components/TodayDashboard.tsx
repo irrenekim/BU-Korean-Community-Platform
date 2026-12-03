@@ -16,7 +16,7 @@ import { LanguageToggle } from "./LanguagePicker";
 
 type Upcoming = { id: string; title: string; sport: string; starts_at: string; location: string; status: string };
 type PollToVote = { id: string; title: string; sport: string; slots: number };
-type FeedPost = { id: number; category: CategorySlug; title: string; tag: string | null; author_name: string | null; created_at: string };
+type FeedPost = { id: number; category: CategorySlug; title: string; tag: string | null; author_id: string; author_name: string | null; created_at: string };
 
 const tabName: Record<CategorySlug, string> = { academics: "Academics", sports: "Sports", housing: "Housing" };
 
@@ -71,7 +71,7 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
     async function load() {
       try {
         const { data, error } = await supabase.from("posts")
-          .select("id,category,title,tag,author_name,created_at")
+          .select("id,category,title,tag,author_id,author_name,created_at")
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .limit(5)
@@ -136,7 +136,7 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
               {feed.map((post) => (
                 <li key={post.id}>
                   <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
-                    <Avatar name={post.author_name} />
+                    <Avatar name={post.author_name} userId={post.author_id} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">
                         <span className="font-bold">{post.author_name || ui("BU student")}</span>

@@ -217,7 +217,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
             <ul className="mt-3 divide-y divide-gray-100">
               {incoming.map((f) => (
                 <li key={f.friendship_id} className="flex items-center gap-3 py-3">
-                  <Avatar name={f.display_name || f.username} />
+                  <Avatar name={f.display_name || f.username} userId={f.friend_id} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username}</span>
                     <span className="text-sm text-gray-500">@{f.username}</span></span>
                   <button type="button" onClick={() => void accept(f.friendship_id)} className="btn-primary px-3 py-1.5">{ui("Accept")}</button>
@@ -236,7 +236,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
             <ul className="mt-3 divide-y divide-gray-100">
               {accepted.map((f) => (
                 <li key={f.friendship_id} className="flex items-center gap-3 py-3">
-                  <Avatar name={f.display_name || f.username} />
+                  <Avatar name={f.display_name || f.username} userId={f.friend_id} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username}</span>
                     <span className="text-sm text-gray-500">@{f.username}</span></span>
                   <button type="button" onClick={() => void remove(f.friendship_id, ui("Remove @{0} from your friends?", {0: f.username ?? ""}))}
