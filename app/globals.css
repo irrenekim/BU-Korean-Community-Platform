@@ -17,7 +17,8 @@
 [data-theme="bu"]      { --color-brand: #c8102e; --color-brand-dark: #a00d25; --color-brand-soft: #f9e3e6; --color-ink: #1d1416; --color-paper: #f7f4f4; }
 [data-theme="night"]   { --color-brand: #4f46e5; --color-brand-dark: #4338ca; --color-brand-soft: #e6e7fd; --color-ink: #161733; --color-paper: #f3f4fb; }
 [data-theme="celadon"] { --color-brand: #0f8a73; --color-brand-dark: #0b6e5c; --color-brand-soft: #d9eee7; --color-ink: #10231e; --color-paper: #f1f6f4; }
-[data-theme="blossom"] { --color-brand: #d6336c; --color-brand-dark: #b8245a; --color-brand-soft: #fbe2eb; --color-ink: #2b1520; --color-paper: #faf4f6; }
+/* Rose: baby pink buttons with deep plum text, a deeper rose for links, blush background */
+[data-theme="blossom"] { --color-brand: #f2a7bf; --color-brand-dark: #b9446f; --color-brand-soft: #fce4ec; --color-on-brand: #4a1730; --color-ink: #33202a; --color-paper: #fcf6f8; }
 
 /* ---------- Dark mode ----------
    "white" becomes the card color and the gray scale flips, so every page
@@ -48,7 +49,10 @@
 [data-mode="dark"][data-theme="bu"]      { --color-white: #1b1516; --color-paper: #110c0d; --color-brand: #ff5a6e; --color-brand-dark: #ff8796; --color-brand-soft: #3b1a20; --color-on-brand: #1b0b0e; }
 [data-mode="dark"][data-theme="night"]   { --color-white: #15162a; --color-paper: #0b0c1a; --color-brand: #8f89ff; --color-brand-dark: #b3afff; --color-brand-soft: #262752; --color-on-brand: #0d0d26; }
 [data-mode="dark"][data-theme="celadon"] { --color-white: #111d1a; --color-paper: #0a1311; --color-brand: #41c9a7; --color-brand-dark: #79dcc2; --color-brand-soft: #153a31; --color-on-brand: #06201a; }
-[data-mode="dark"][data-theme="blossom"] { --color-white: #21141a; --color-paper: #150c10; --color-brand: #ff7aa8; --color-brand-dark: #ffa3c3; --color-brand-soft: #3f1b2b; --color-on-brand: #2a0a17; }
+[data-mode="dark"][data-theme="blossom"] { --color-white: #23171d; --color-paper: #170f13; --color-brand: #f5b3c8; --color-brand-dark: #ffd0df; --color-brand-soft: #3f2230; --color-on-brand: #3a1226; }
+/* Baby pink is too light for text on white, so Rose links use the deeper rose. */
+[data-theme="blossom"]:not([data-mode="dark"]) .text-brand,
+[data-theme="blossom"]:not([data-mode="dark"]) .hover\:text-brand:hover { color: var(--color-brand-dark); }
 
 body {
   font-family: var(--font-sans);
@@ -81,6 +85,24 @@ body {
 
 /* Home auth controls keep an 8px corner without changing other app buttons. */
 .home-auth-button { border-radius: 8px; }
+/* Calendar event colors (lib/eventColors.ts): a soft fill with a stronger stripe on the left. */
+.ev { background-color: var(--ev-bg); color: var(--ev-ink); box-shadow: inset 3px 0 0 var(--ev-line); }
+.ev-dot { background-color: var(--ev-line); }
+.ev-rose     { --ev-bg: #fce4ec; --ev-line: #e58fae; --ev-ink: #7a2a4a; }
+.ev-lavender { --ev-bg: #eee8fb; --ev-line: #a08be0; --ev-ink: #45337e; }
+.ev-sky      { --ev-bg: #e3eefb; --ev-line: #7fa8e6; --ev-ink: #1f4475; }
+.ev-mint     { --ev-bg: #dff3ec; --ev-line: #6cc2a1; --ev-ink: #1e5641; }
+.ev-peach    { --ev-bg: #fdebdd; --ev-line: #f0a574; --ev-ink: #7a3f16; }
+.ev-butter   { --ev-bg: #fbf3d6; --ev-line: #dcb94a; --ev-ink: #66500f; }
+.ev-gray     { --ev-bg: #eeeef1; --ev-line: #a3a7b1; --ev-ink: #363a43; }
+[data-mode="dark"] .ev-rose     { --ev-bg: #3d2130; --ev-line: #f29bbb; --ev-ink: #ffdbe8; }
+[data-mode="dark"] .ev-lavender { --ev-bg: #2c2647; --ev-line: #b3a1f0; --ev-ink: #e6dfff; }
+[data-mode="dark"] .ev-sky      { --ev-bg: #1d2c44; --ev-line: #93b9f0; --ev-ink: #d9e7ff; }
+[data-mode="dark"] .ev-mint     { --ev-bg: #173a2f; --ev-line: #7fd4b2; --ev-ink: #d4f5e8; }
+[data-mode="dark"] .ev-peach    { --ev-bg: #3d2a1c; --ev-line: #f5b48a; --ev-ink: #ffe6d4; }
+[data-mode="dark"] .ev-butter   { --ev-bg: #3a3218; --ev-line: #e8cd6e; --ev-ink: #fbf0c9; }
+[data-mode="dark"] .ev-gray     { --ev-bg: #2a2c32; --ev-line: #a6abb5; --ev-ink: #e4e6ea; }
+
 /* Active item in the left menu: white card with a bar in the theme color. */
 .nav-active {
   background-color: var(--color-white);

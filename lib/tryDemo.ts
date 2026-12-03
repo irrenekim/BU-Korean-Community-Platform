@@ -1,6 +1,6 @@
 // Sample people, posts, games and schedules for the /try practice page and the
 // front page demo. Nothing here touches the database.
-import { mergeBusy } from "./schedule";
+import { mergeBusy, type Block } from "./schedule";
 import type { CategorySlug } from "./categories";
 
 export type DemoComment = {
@@ -58,16 +58,28 @@ export const FRIEND_BUSY: Record<FriendId, Record<number, [number, number][]>> =
   dohyun: { 1: [[480, 540], [840, 960]], 2: [[540, 660], [1200, 1290]], 3: [[660, 780], [1110, 1200]], 4: [[540, 660], [900, 960]], 5: [[600, 720], [1140, 1260]] },
 };
 
-export type DemoBlock = { id: number; title: string; weekday: number; start: number; end: number; showName: boolean };
+export type DemoBlock = {
+  id: number; title: string; weekday: number; start: number; end: number; showName: boolean;
+  on_date?: string | null; starts_on?: string | null; repeat_until?: string | null; location?: string | null; notes?: string | null;
+  color?: string | null;
+};
+
+// The practice blocks in the same shape as the real ones.
+export function toBlock(b: DemoBlock): Block {
+  return { id: b.id, title: b.title, weekday: b.weekday, start_min: b.start, end_min: b.end, is_public: b.showName,
+    on_date: b.on_date ?? null, starts_on: b.starts_on ?? null, repeat_until: b.repeat_until ?? null, location: b.location ?? null, notes: b.notes ?? null,
+    color: b.color ?? null };
+}
 
 export const MY_BLOCKS: DemoBlock[] = [
-  { id: 1, title: "EC 101 lecture", weekday: 2, start: 570, end: 645, showName: true },
-  { id: 2, title: "EC 101 lecture", weekday: 4, start: 570, end: 645, showName: true },
-  { id: 3, title: "CS 111 lab", weekday: 2, start: 840, end: 915, showName: false },
-  { id: 4, title: "Shift at work", weekday: 2, start: 1080, end: 1170, showName: false },
-  { id: 5, title: "CS 111 lecture", weekday: 1, start: 780, end: 855, showName: true },
-  { id: 6, title: "CS 111 lecture", weekday: 3, start: 780, end: 855, showName: true },
-  { id: 7, title: "CS 111 lecture", weekday: 5, start: 780, end: 855, showName: true },
+  { id: 1, title: "EC 101 lecture", weekday: 2, start: 570, end: 645, showName: true, location: "CAS 522", color: "sky" },
+  { id: 2, title: "EC 101 lecture", weekday: 4, start: 570, end: 645, showName: true, location: "CAS 522", color: "sky" },
+  { id: 3, title: "CS 111 lab", weekday: 2, start: 840, end: 915, showName: false, location: "CDS", color: "lavender" },
+  { id: 4, title: "Shift at work", weekday: 2, start: 1080, end: 1170, showName: false, color: "peach" },
+  { id: 8, title: "KSA club meeting", weekday: 4, start: 1140, end: 1230, showName: true, location: "GSU", color: "mint" },
+  { id: 5, title: "CS 111 lecture", weekday: 1, start: 780, end: 855, showName: true, color: "lavender" },
+  { id: 6, title: "CS 111 lecture", weekday: 3, start: 780, end: 855, showName: true, color: "lavender" },
+  { id: 7, title: "CS 111 lecture", weekday: 5, start: 780, end: 855, showName: true, color: "lavender" },
 ];
 
 export const POSTS: DemoPost[] = [

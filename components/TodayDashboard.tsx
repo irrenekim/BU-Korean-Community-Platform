@@ -112,54 +112,53 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
         <LanguageToggle />
       </header>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-8">
-        <div className="min-w-0 space-y-5">
-          {/* Up next (shown here on phones; in the right column on big screens) */}
-          <div className="xl:hidden"><UpNext next={next} loading={!upcoming} /></div>
+      {/* Big screens: the heading gets a row of its own, so the right column starts level with the posts box. */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_1fr] xl:gap-x-8">
+        {/* Up next (shown here on phones; in the right column on big screens) */}
+        <div className="mb-5 xl:hidden"><UpNext next={next} loading={!upcoming} /></div>
 
-          <section aria-labelledby="feed-heading">
-            <div className="mb-3 flex items-baseline justify-between px-1">
-              <h2 id="feed-heading" className="section-title">{ui("Latest from everyone")}</h2>
-              <Link href="/settings" className="text-sm font-medium text-brand hover:underline">{ui("Follow topics")}</Link>
+        <section aria-labelledby="feed-heading" className="min-w-0 xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:grid xl:grid-rows-subgrid xl:items-start">
+          <div className="mb-3 flex items-baseline justify-between px-1">
+            <h2 id="feed-heading" className="section-title">{ui("Latest from everyone")}</h2>
+            <Link href="/settings" className="text-sm font-medium text-brand hover:underline">{ui("Follow topics")}</Link>
+          </div>
+          {feedError ? (
+            <p role="alert" className="px-1 py-6 text-sm text-red-700">{ui("Could not load recent posts. ")}<button type="button" className="underline"
+                onClick={() => setFeedRevision((value) => value + 1)}>{ui("Retry")}</button>
+            </p>
+          ) : !feed ? <p role="status" className="muted px-1 py-6">{ui("Loading…")}</p> : feed.length === 0 ? (
+            <div className="card px-6 py-10 text-center">
+              <p className="font-semibold">{ui("No posts yet")}</p>
+              <p className="muted mt-1">{ui("Pick a tab and write the first post.")}</p>
             </div>
-            {feedError ? (
-              <p role="alert" className="px-1 py-6 text-sm text-red-700">{ui("Could not load recent posts. ")}<button type="button" className="underline"
-                  onClick={() => setFeedRevision((value) => value + 1)}>{ui("Retry")}</button>
-              </p>
-            ) : !feed ? <p role="status" className="muted px-1 py-6">{ui("Loading…")}</p> : feed.length === 0 ? (
-              <div className="card px-6 py-10 text-center">
-                <p className="font-semibold">{ui("No posts yet")}</p>
-                <p className="muted mt-1">{ui("Pick a tab and write the first post.")}</p>
-              </div>
-            ) : (
-              <ul className="card divide-y divide-gray-100 overflow-hidden">
-                {feed.map((post) => (
-                  <li key={post.id}>
-                    <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
-                      <Avatar name={post.author_name} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">
-                          <span className="font-bold">{post.author_name || ui("BU student")}</span>
-                          <span className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</span>
-                        </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                            <Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}
-                          </span>
-                          {post.tag && <span className="tag">{post.tag}</span>}
-                        </span>
-                        <span className="mt-1.5 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
+          ) : (
+            <ul className="card divide-y divide-gray-100 overflow-hidden">
+              {feed.map((post) => (
+                <li key={post.id}>
+                  <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
+                    <Avatar name={post.author_name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm">
+                        <span className="font-bold">{post.author_name || ui("BU student")}</span>
+                        <span className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</span>
                       </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                          <Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}
+                        </span>
+                        {post.tag && <span className="tag">{post.tag}</span>}
+                      </span>
+                      <span className="mt-1.5 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-        {/* Right column: starts on the same line as "Latest from everyone" */}
-        <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
+        {/* Right column: its top lines up with the top of the posts box */}
+        <aside className="mt-6 space-y-4 xl:sticky xl:top-6 xl:col-start-2 xl:row-start-2 xl:mt-0 xl:self-start">
           <div className="hidden xl:block"><UpNext next={next} loading={!upcoming} /></div>
 
           <section className="card p-5">

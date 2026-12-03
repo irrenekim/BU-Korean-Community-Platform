@@ -4,15 +4,15 @@ import { useState, type FormEvent, type PointerEvent } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import Avatar from "@/components/Avatar";
 import Icon, { type IconName } from "@/components/icons";
-import { WEEKDAYS, rangeLabel } from "@/lib/schedule";
-import { DAY_FROM, DAY_TO, DIRECTORY, FRIENDS, freeWindows, friendBusy, type FriendId, type Span } from "@/lib/tryDemo";
-import { useTry, type PlansTab } from "./TryState";
+import { WEEKDAYS, addDays, blockOn, rangeLabel, startOfWeek } from "@/lib/schedule";
+import WeekCalendar, { type CalendarPlan } from "@/app/plans/WeekCalendar";
+import type { MyEvent } from "@/app/plans/usePlans";
+import { DAY_FROM, DAY_TO, DIRECTORY, FRIENDS, freeWindows, friendBusy, toBlock, type FriendId, type Span } from "@/lib/tryDemo";
+import { ME, eventIso, useTry, type PlansTab } from "./TryState";
 
 const WEEK = [1, 2, 3, 4, 5];
 const nameOf = (id: string) => FRIENDS.find((f) => f.id === id)?.name ?? DIRECTORY[id] ?? id;
 const busyOf = (id: string, weekday: number): Span[] => (FRIENDS.some((f) => f.id === id) ? friendBusy(id as FriendId, weekday) : []);
-const toTime = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-const fromTime = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };
 
 export default function TryPlans() {
   const { t: ui } = useLanguage();
@@ -40,88 +40,20 @@ export default function TryPlans() {
   );
 }
 
+// My week in practice mode is the real calendar, filled with sample classes.
 function Week() {
-  const { t: ui, language } = useLanguage();
   const demo = useTry();
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
-  const [days, setDays] = useState<number[]>([1, 3]);
-  const [start, setStart] = useState(600);
-  const [end, setEnd] = useState(675);
-  const [showName, setShowName] = useState(false);
-
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!title.trim() || !days.length || end <= start) return;
-    demo.addBlocks(title.trim(), days, start, end, showName);
-    setAdding(false);
-    setTitle("");
-  }
-
+  // Plans made on Find a time show up on this week's calendar in the theme color.
+  const monday = addDays(startOfWeek(new Date()), 1);
+  const plans: CalendarPlan[] = demo.plans.map((p) => ({
+    id: String(p.id), date: addDays(monday, p.weekday - 1), start: p.start, end: p.end,
+    title: p.with.length ? `Plan with ${p.with.map(nameOf).join(", ")}` : "Plan",
+  }));
+  const events: MyEvent[] = demo.events.filter((e) => e.going.includes(ME))
+    .map((e) => ({ id: String(e.id), title: e.title, sport: e.sport, starts_at: eventIso(e.daysAhead, e.hour), location: e.location }));
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="muted">{ui("Your classes and anything busy, every week.")}</p>
-        {!adding && <button type="button" onClick={() => setAdding(true)} className="btn-primary">{ui("Add a class")}</button>}
-      </div>
-      {adding && (
-        <form onSubmit={submit} className="card space-y-4 p-5">
-          <input autoFocus required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} aria-label={ui("What is it?")}
-            placeholder={ui("e.g. CS 111 lecture, Work shift")}
-            className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-lg font-semibold placeholder:font-medium placeholder:text-gray-400 focus:border-brand focus:bg-white focus:outline-none" />
-          <div className="divide-y divide-gray-100 rounded-2xl bg-gray-50 px-4">
-            <div className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Repeats on")}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-                  <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])}
-                    className={`h-9 min-w-11 rounded-full px-2.5 text-sm font-semibold ${days.includes(d) ? "bg-brand text-on-brand" : "bg-white text-gray-600 ring-1 ring-gray-200"}`}>{ui(WEEKDAYS[d])}</button>
-                ))}
-              </div>
-            </div>
-            <label className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Starts")}</span>
-              <input type="time" step={900} value={toTime(start)} onChange={(e) => setStart(fromTime(e.target.value))} className="w-40 rounded-xl border border-gray-200 bg-white px-3 py-2" />
-            </label>
-            <label className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Ends")}</span>
-              <input type="time" step={900} value={toTime(end)} onChange={(e) => setEnd(fromTime(e.target.value))} className="w-40 rounded-xl border border-gray-200 bg-white px-3 py-2" />
-            </label>
-            <label className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Friends see")}</span>
-              <span className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showName} onChange={(e) => setShowName(e.target.checked)} />
-                {ui("Show the name to friends ")}<span className="text-gray-500">{ui("(otherwise they only see “Busy”)")}</span></span>
-            </label>
-          </div>
-          {end <= start && <p role="alert" className="text-sm text-brand">{ui("End time must be after the start time.")}</p>}
-          <div className="flex gap-2">
-            <button type="submit" disabled={!days.length || end <= start} className="btn-primary">{ui("Save")}</button>
-            <button type="button" onClick={() => setAdding(false)} className="btn-secondary">{ui("Cancel")}</button>
-          </div>
-        </form>
-      )}
-      <div className="grid gap-3 sm:grid-cols-5">
-        {WEEK.map((d) => {
-          const list = demo.blocks.filter((b) => b.weekday === d).sort((a, b) => a.start - b.start);
-          return (
-            <div key={d} className="card space-y-2 p-3">
-              <p className="text-sm font-bold">{ui(WEEKDAYS[d])}</p>
-              {list.length === 0 && <p className="text-xs text-gray-400">{ui("Free all day")}</p>}
-              {list.map((b) => (
-                <div key={b.id} className="group rounded-xl bg-ink px-2.5 py-2 text-paper">
-                  <p className="truncate text-[13px] font-semibold">{b.title}</p>
-                  <p className="text-[11px] opacity-75">{rangeLabel(b.start, b.end, language)}</p>
-                  <p className="mt-1 flex items-center justify-between text-[11px] opacity-75">
-                    <span>{b.showName ? ui("Friends see the name") : ui("Friends see “Busy”")}</span>
-                    <button type="button" onClick={() => demo.deleteBlock(b.id)} className="font-semibold underline">{ui("Delete")}</button>
-                  </p>
-                </div>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    <WeekCalendar blocks={demo.blocks.map(toBlock)} events={events} onChange={() => {}} plans={plans}
+      store={{ saveSeries: demo.saveSeries, deleteBlocks: demo.deleteBlocks, recolor: demo.recolor }} />
   );
 }
 
@@ -132,7 +64,8 @@ function Find() {
   const [made, setMade] = useState(false);
   const set = (change: Partial<typeof find>) => { demo.setFind({ ...find, pick: null, ...change }); setMade(false); };
 
-  const mine: Span[] = demo.blocks.filter((b) => b.weekday === find.weekday).map((b) => ({ start: b.start, end: b.end }));
+  const findDate = addDays(addDays(startOfWeek(new Date()), 1), find.weekday - 1);
+  const mine: Span[] = demo.blocks.map(toBlock).filter((b) => blockOn(b, findDate)).map((b) => ({ start: b.start_min, end: b.end_min }));
   const rows = [{ id: "me", name: ui("You"), busy: mine }, ...find.with.map((id) => ({ id, name: nameOf(id), busy: busyOf(id, find.weekday) }))];
   const all = rows.flatMap((r) => r.busy);
   const free = freeWindows(all, 15);

@@ -27,8 +27,9 @@ export function TryHome() {
         <p className="text-sm text-gray-500">{new Date().toLocaleDateString(language === "ko" ? "ko-KR" : "en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
         <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{ui("Welcome! This is your Home page.")}</h1>
       </header>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <section>
+      {/* Big screens: the heading gets a row of its own, so the right column starts level with the posts box. */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_1fr] xl:gap-y-0">
+        <section className="min-w-0 xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:grid xl:grid-rows-subgrid xl:items-start">
           <h2 className="section-title mb-3 px-1">{ui("Latest from everyone")}</h2>
           <ul className="card divide-y divide-gray-100 overflow-hidden">
             {latest.map((post) => (
@@ -48,7 +49,7 @@ export function TryHome() {
             ))}
           </ul>
         </section>
-        <aside className="space-y-4 xl:self-start">
+        <aside className="space-y-4 xl:col-start-2 xl:row-start-2 xl:self-start">
           <section className="rounded-3xl bg-ink p-5 text-paper">
             <h2 className="text-sm font-semibold opacity-70">{ui("Up next")}</h2>
             {next ? (

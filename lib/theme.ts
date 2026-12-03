@@ -7,7 +7,7 @@ export const THEMES = [
   { id: "bu", name: "BU Red", swatch: ["#f7f4f4", "#c8102e", "#f9e3e6"] },
   { id: "night", name: "Indigo", swatch: ["#f3f4fb", "#4f46e5", "#e6e7fd"] },
   { id: "celadon", name: "Jade", swatch: ["#f1f6f4", "#0f8a73", "#d9eee7"] },
-  { id: "blossom", name: "Rose", swatch: ["#faf4f6", "#d6336c", "#fbe2eb"] },
+  { id: "blossom", name: "Rose", swatch: ["#fcf6f8", "#f2a7bf", "#fce4ec"] },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];

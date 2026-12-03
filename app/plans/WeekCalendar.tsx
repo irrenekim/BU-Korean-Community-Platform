@@ -3,11 +3,14 @@
 import { useLanguage } from "@/components/LanguageProvider";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 import {
-  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, addDays, minutesLabel, rangeLabel, sameDay, startOfWeek, type Block,
+  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, addDays, blockOn, draftRows, minutesLabel, rangeLabel, sameDay, sameSeries,
+  seriesDraft, startOfWeek, ymd, type Block, type EventDraft,
 } from "@/lib/schedule";
+import EventForm from "@/components/EventForm";
+import { colorFor, courseKey } from "@/lib/eventColors";
 import type { MyEvent } from "./usePlans";
 
 const HOUR_PX = 44;
@@ -16,15 +19,32 @@ const toPx = (min: number) => ((min - DAY_START) / 60) * HOUR_PX;
 
 // One activity can repeat on several days. Each day is its own row in the database,
 // so `ids` maps the days already saved to their row ids.
-type Draft = { ids: Record<number, number>; weekdays: number[]; start: number; end: number; title: string; isPublic: boolean };
-const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Mon first, like class schedules
+type Draft = { key: number; ids: Record<number, number>; form: EventDraft };
+const newForm = (date: Date, start: number, end: number): EventDraft => ({
+  title: "", allDay: false, date: ymd(date), start, end, repeat: "weekly", days: [date.getDay()], until: null, location: "", notes: "", isPublic: false, color: null,
+});
+// Columns that only exist once the calendar-details database file has been run.
+const DETAIL_KEYS = ["on_date", "starts_on", "repeat_until", "location", "notes", "color"] as const;
 
 // Your week: classes and anything busy repeat every week; sports events you
 // RSVP'd to show on their date. Drag on an empty time to add something.
-export default function WeekCalendar({ blocks, events, onChange }: {
+// `store` lets the practice page keep its own sample events instead of saving to the database.
+export type WeekStore = {
+  saveSeries: (oldIds: number[], rows: ReturnType<typeof draftRows>) => void;
+  deleteBlocks: (ids: number[]) => void;
+  recolor: (ids: number[], color: string) => void;
+};
+
+// Plans made with friends (shown in the theme color, like "New plan").
+export type CalendarPlan = { id: string; title: string; date: Date; start: number; end: number };
+
+export default function WeekCalendar({ blocks, events, onChange, detailsReady = true, store, plans = [] }: {
   blocks: Block[];
   events: MyEvent[];
   onChange: () => void;
+  detailsReady?: boolean;
+  store?: WeekStore;
+  plans?: CalendarPlan[];
 }) {
   const { t: ui, language, locale } = useLanguage();
   const supabase = useSupabase();
@@ -33,6 +53,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const dragging = useRef(false);
+  const formKey = useRef(0); // fresh form state each time the form opens
   const today = new Date();
 
   function minuteAt(event: PointerEvent<HTMLDivElement>) {
@@ -58,41 +79,45 @@ export default function WeekCalendar({ blocks, events, onChange }: {
   function endDrag() {
     if (!dragging.current || !drag) return;
     dragging.current = false;
-    setDraft({ ids: {}, weekdays: [drag.weekday], start: drag.from, end: Math.min(drag.to, DAY_END), title: "", isPublic: false });
+    const date = addDays(weekStart, (drag.weekday + 7 - weekStart.getDay()) % 7);
+    setDraft({ key: ++formKey.current, ids: {}, form: newForm(date, drag.from, Math.min(drag.to, DAY_END)) });
     setDrag(null);
   }
 
   // Opening a block also picks up the same activity on its other days
-  // (same name, times and visibility), so Mon/Wed/Fri classes edit together.
-  function openBlock(block: Block) {
-    const series = blocks.filter((b) => b.id && b.title === block.title && b.start_min === block.start_min
-      && b.end_min === block.end_min && Boolean(b.is_public) === Boolean(block.is_public));
+  // (same name, times, visibility and dates), so Mon/Wed/Fri classes edit together.
+  function openBlock(block: Block, day: Date) {
+    const series = blocks.filter((b) => b.id && sameSeries(b, block));
     setError("");
-    setDraft({
-      ids: Object.fromEntries(series.map((b) => [b.weekday, b.id as number])),
-      weekdays: series.map((b) => b.weekday),
-      start: block.start_min, end: block.end_min, title: block.title ?? "", isPublic: Boolean(block.is_public),
-    });
+    setDraft({ key: ++formKey.current, ids: Object.fromEntries(series.map((b) => [b.weekday, b.id as number])), form: seriesDraft(series, ymd(day)) });
   }
 
-  function toggleDay(weekday: number) {
+  async function save(form: EventDraft) {
     if (!draft) return;
-    const on = draft.weekdays.includes(weekday);
-    setDraft({ ...draft, weekdays: on ? draft.weekdays.filter((d) => d !== weekday) : [...draft.weekdays, weekday] });
-  }
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
-    if (!draft || !draft.title.trim()) return;
-    if (!draft.weekdays.length) return setError("Pick at least one day.");
     setError("");
-    const values = { title: draft.title.trim(), start_min: draft.start, end_min: draft.end, is_public: draft.isPublic };
-    const kept = draft.weekdays.filter((d) => draft.ids[d]);
-    const added = draft.weekdays.filter((d) => !draft.ids[d]);
-    const dropped = Object.keys(draft.ids).map(Number).filter((d) => !draft.weekdays.includes(d));
+    const rows = draftRows(form).map((row) => {
+      if (detailsReady) return row;
+      const plain: Record<string, unknown> = { ...row };
+      DETAIL_KEYS.forEach((key) => delete plain[key]);
+      return plain as typeof row;
+    });
+    // A chosen color is linked: every other event of the same class gets it too.
+    const linked = form.color && detailsReady
+      ? blocks.filter((b) => b.id && !Object.values(draft.ids).includes(b.id) && courseKey(b.title) === courseKey(form.title) && b.color !== form.color).map((b) => b.id as number)
+      : [];
+    if (store) {
+      store.saveSeries(Object.values(draft.ids), rows);
+      if (linked.length && form.color) store.recolor(linked, form.color);
+      setDraft(null);
+      return onChange();
+    }
+    if (linked.length && form.color) await supabase.from("schedule_blocks").update({ color: form.color }).in("id", linked);
+    const kept = rows.filter((r) => draft.ids[r.weekday]);
+    const added = rows.filter((r) => !draft.ids[r.weekday]);
+    const dropped = Object.keys(draft.ids).map(Number).filter((d) => !rows.some((r) => r.weekday === d));
     const results = await Promise.all([
-      ...kept.map((d) => supabase.from("schedule_blocks").update({ ...values, weekday: d }).eq("id", draft.ids[d])),
-      ...(added.length ? [supabase.from("schedule_blocks").insert(added.map((d) => ({ ...values, weekday: d })))] : []),
+      ...kept.map((r) => supabase.from("schedule_blocks").update(r).eq("id", draft.ids[r.weekday])),
+      ...(added.length ? [supabase.from("schedule_blocks").insert(added)] : []),
       ...(dropped.length ? [supabase.from("schedule_blocks").delete().in("id", dropped.map((d) => draft.ids[d]))] : []),
     ]);
     if (results.some((r) => r.error)) {
@@ -106,6 +131,11 @@ export default function WeekCalendar({ blocks, events, onChange }: {
   async function remove() {
     const ids = draft ? Object.values(draft.ids) : [];
     if (!ids.length) return;
+    if (store) {
+      store.deleteBlocks(ids);
+      setDraft(null);
+      return onChange();
+    }
     const { error: deleteError } = await supabase.from("schedule_blocks").delete().in("id", ids);
     if (deleteError) return setError("Could not delete.");
     setDraft(null);
@@ -126,73 +156,16 @@ export default function WeekCalendar({ blocks, events, onChange }: {
             {days[0].toLocaleDateString(locale, { month: "short", day: "numeric" })} – {days[6].toLocaleDateString(locale, { month: "short", day: "numeric" })}
           </span>
         </div>
-        <button type="button" onClick={() => { setError(""); setDraft({ ids: {}, weekdays: [today.getDay()], start: 600, end: 660, title: "", isPublic: false }); }}
+        <button type="button" onClick={() => { setError(""); setDraft({ key: ++formKey.current, ids: {}, form: newForm(today, 600, 660) }); }}
           className="btn-primary">{ui("Add a class")}</button>
       </div>
       <p className="muted">{ui("Drag to add a weekly activity.")}</p>
 
       {draft && (
-        <form onSubmit={save} className="card space-y-4 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="section-title">{Object.keys(draft.ids).length ? ui("Edit") : ui("Add to your week")}</h3>
-            <button type="button" aria-label={ui("Close")} onClick={() => { setDraft(null); setError(""); }}
-              className="grid h-8 w-8 place-items-center rounded-full text-lg text-gray-500 hover:bg-gray-100 hover:text-ink">×</button>
-          </div>
-          <input autoFocus required maxLength={80} value={draft.title} aria-label={ui("What is it?")}
-            placeholder={ui("e.g. CS 111 lecture, Work shift")}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-lg font-semibold placeholder:font-medium placeholder:text-gray-400 focus:border-brand focus:bg-white focus:outline-none" />
-
-          {/* Label on the left, control on the right — like a calendar app's event card */}
-          <div className="divide-y divide-gray-100 rounded-2xl bg-gray-50 px-4">
-            <div className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span id="repeat-days" className="text-sm font-medium text-gray-500 sm:text-right">{ui("Repeats on")}</span>
-              <div role="group" aria-labelledby="repeat-days" className="flex flex-wrap gap-1.5">
-                {DAY_ORDER.map((d) => {
-                  const on = draft.weekdays.includes(d);
-                  return (
-                    <button key={d} type="button" aria-pressed={on} onClick={() => toggleDay(d)}
-                      className={`h-9 min-w-11 rounded-full px-2.5 text-sm font-semibold transition ${
-                        on ? "bg-brand text-on-brand" : "bg-white text-gray-600 ring-1 ring-gray-200 hover:ring-gray-300"}`}>
-                      {ui(WEEKDAYS[d])}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <label className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Starts")}</span>
-              <input type="time" step={900} required value={toTime(draft.start)}
-                onChange={(e) => setDraft({ ...draft, start: fromTime(e.target.value) })}
-                className="w-40 rounded-xl border border-gray-200 bg-white px-3 py-2 focus:border-brand focus:outline-none" />
-            </label>
-            <label className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Ends")}</span>
-              <input type="time" step={900} required value={toTime(draft.end)}
-                onChange={(e) => setDraft({ ...draft, end: fromTime(e.target.value) })}
-                className="w-40 rounded-xl border border-gray-200 bg-white px-3 py-2 focus:border-brand focus:outline-none" />
-            </label>
-            <label className="grid items-center gap-2 py-3 sm:grid-cols-[120px_1fr]">
-              <span className="text-sm font-medium text-gray-500 sm:text-right">{ui("Friends see")}</span>
-              <span className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={draft.isPublic} onChange={(e) => setDraft({ ...draft, isPublic: e.target.checked })} />
-                {ui("Show the name to friends ")}<span className="text-gray-500">{ui("(otherwise they only see “Busy”)")}</span>
-              </span>
-            </label>
-          </div>
-
-          {draft.end <= draft.start && <p role="alert" className="text-sm text-brand">{ui("End time must be after the start time.")}</p>}
-          {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={draft.end <= draft.start || !draft.weekdays.length} className="btn-primary">{ui("Save")}</button>
-            <button type="button" onClick={() => { setDraft(null); setError(""); }} className="btn-secondary">{ui("Cancel")}</button>
-            {Object.keys(draft.ids).length > 0 && (
-              <button type="button" onClick={() => void remove()} className="btn-ghost ml-auto text-brand">
-                {Object.keys(draft.ids).length > 1 ? ui("Delete all {0} days", {0: Object.keys(draft.ids).length}) : ui("Delete")}
-              </button>
-            )}
-          </div>
-        </form>
+        <EventForm key={draft.key} initial={draft.form} editing={Object.keys(draft.ids).length > 0} count={Object.keys(draft.ids).length}
+          linkedColor={(title) => (title.trim() ? colorFor({ title, color: null }, blocks) : null)}
+          detailsReady={detailsReady} error={error} onSubmit={(form) => void save(form)}
+          onCancel={() => { setDraft(null); setError(""); }} onDelete={Object.keys(draft.ids).length ? () => void remove() : undefined} />
       )}
 
       {/* The week grid (scrolls sideways on small phones) */}
@@ -218,7 +191,7 @@ export default function WeekCalendar({ blocks, events, onChange }: {
 
           {days.map((day) => {
             const weekday = day.getDay();
-            const mine = blocks.filter((b) => b.weekday === weekday);
+            const mine = blocks.filter((b) => blockOn(b, day));
             const dayEvents = events.filter((e) => sameDay(new Date(e.starts_at), day));
             return (
               <div key={day.toISOString()} role="presentation"
@@ -227,11 +200,12 @@ export default function WeekCalendar({ blocks, events, onChange }: {
                 onPointerDown={(e) => startDrag(weekday, e)} onPointerMove={moveDrag} onPointerUp={endDrag}>
                 {mine.map((b) => (
                   <button key={b.id} type="button"
-                    onClick={() => openBlock(b)}
-                    className="absolute inset-x-1 overflow-hidden rounded-lg bg-ink/90 px-1.5 py-1 text-left text-[11px] leading-tight text-paper hover:bg-ink"
+                    onClick={() => openBlock(b, day)}
+                    className={`ev ev-${colorFor(b, blocks)} absolute inset-x-1 overflow-hidden rounded-lg py-1 pl-2.5 pr-1.5 text-left text-[11px] leading-tight transition hover:brightness-[0.97]`}
                     style={{ top: toPx(Math.max(b.start_min, DAY_START)), height: Math.max(18, toPx(Math.min(b.end_min, DAY_END)) - toPx(Math.max(b.start_min, DAY_START))) }}>
                     <span className="block truncate font-semibold">{b.title}</span>
-                    <span className="block truncate opacity-75">{rangeLabel(b.start_min, b.end_min, language)}{b.is_public ? "" : ui(" · private")}</span>
+                    <span className="block truncate opacity-75">{b.start_min === 0 && b.end_min === 1440 ? ui("All day") : rangeLabel(b.start_min, b.end_min, language)}{b.is_public ? "" : ui(" · private")}</span>
+                    {b.location && <span className="block truncate opacity-75">{b.location}</span>}
                   </button>
                 ))}
                 {dayEvents.map((e) => {
@@ -246,6 +220,13 @@ export default function WeekCalendar({ blocks, events, onChange }: {
                     </Link>
                   );
                 })}
+                {plans.filter((p) => sameDay(p.date, day)).map((p) => (
+                  <div key={p.id} className="absolute inset-x-1 overflow-hidden rounded-lg bg-brand px-1.5 py-1 text-[11px] leading-tight text-on-brand shadow-sm"
+                    style={{ top: toPx(Math.max(p.start, DAY_START)), height: Math.max(18, toPx(Math.min(p.end, DAY_END)) - toPx(Math.max(p.start, DAY_START))) }}>
+                    <span className="block truncate font-bold">{p.title}</span>
+                    <span className="block truncate opacity-80">{rangeLabel(p.start, p.end, language)}</span>
+                  </div>
+                ))}
                 {drag && drag.weekday === weekday && (
                   <div className="pointer-events-none absolute inset-x-1 rounded-lg bg-brand/25 ring-2 ring-brand"
                     style={{ top: toPx(drag.from), height: toPx(drag.to) - toPx(drag.from) }}>
@@ -260,6 +241,3 @@ export default function WeekCalendar({ blocks, events, onChange }: {
     </div>
   );
 }
-
-const toTime = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-const fromTime = (value: string) => { const [h, m] = value.split(":").map(Number); return h * 60 + m; };

@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import type { CategorySlug } from "@/lib/categories";
 import type { Kind } from "@/lib/feedback";
+import type { draftRows } from "@/lib/schedule";
 import {
   EVENTS, FRIENDS, MY_BLOCKS, POSTS,
   type DemoBlock, type DemoComment, type DemoEvent, type DemoPost,
@@ -28,7 +29,7 @@ export function useTry() {
   return value;
 }
 
-export function TryProvider({ initial, children }: { initial: { tab: TabId; find: FindState }; children: ReactNode }) {
+export function TryProvider({ initial, children }: { initial: { tab: TabId; find: FindState; embedded?: boolean }; children: ReactNode }) {
   const store = useStore(initial);
   return <TryContext.Provider value={store}>{children}</TryContext.Provider>;
 }
@@ -36,7 +37,7 @@ export function TryProvider({ initial, children }: { initial: { tab: TabId; find
 let nextId = 1000;
 const newId = () => ++nextId;
 
-function useStore(initial: { tab: TabId; find: FindState }) {
+function useStore(initial: { tab: TabId; find: FindState; embedded?: boolean }) {
   const [tab, setTabState] = useState<TabId>(initial.tab);
   const [plansTab, setPlansTab] = useState<PlansTab>(initial.tab === "plans" ? "find" : "week");
   const [focusPost, setFocusPost] = useState<number | null>(null);
@@ -58,7 +59,8 @@ function useStore(initial: { tab: TabId; find: FindState }) {
   return useMemo(() => {
     function setTab(next: TabId) {
       setTabState(next);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      // On the front page the practice site sits in a box; don't move the whole page.
+      if (!initial.embedded) window.scrollTo({ top: 0, behavior: "smooth" });
     }
     const updatePost = (id: number, change: (post: DemoPost) => DemoPost) =>
       setPosts((list) => list.map((post) => (post.id === id ? change(post) : post)));
@@ -109,11 +111,19 @@ function useStore(initial: { tab: TabId; find: FindState }) {
           return e.waitlist.length ? { ...e, going: [...going, e.waitlist[0]], waitlist: e.waitlist.slice(1) } : { ...e, going };
         }));
       },
-      addBlocks(title: string, weekdays: number[], start: number, end: number, showName: boolean) {
-        setBlocks((list) => [...list, ...weekdays.map((weekday) => ({ id: newId(), title, weekday, start, end, showName }))]);
+      // Save a whole series at once (one row per weekday), replacing the old rows.
+      saveSeries(oldIds: number[], rows: ReturnType<typeof draftRows>) {
+        setBlocks((list) => [
+          ...list.filter((b) => !oldIds.includes(b.id)),
+          ...rows.map((r) => ({ id: newId(), title: r.title, weekday: r.weekday, start: r.start_min, end: r.end_min, showName: r.is_public,
+            on_date: r.on_date, starts_on: r.starts_on, repeat_until: r.repeat_until, location: r.location, notes: r.notes, color: r.color })),
+        ]);
       },
-      deleteBlock(id: number) {
-        setBlocks((list) => list.filter((b) => b.id !== id));
+      deleteBlocks(ids: number[]) {
+        setBlocks((list) => list.filter((b) => !ids.includes(b.id)));
+      },
+      recolor(ids: number[], color: string) {
+        setBlocks((list) => list.map((b) => (ids.includes(b.id) ? { ...b, color } : b)));
       },
       chooseUsername(next: string) {
         if (username) setUsernameChanges((n) => n + 1);
@@ -145,7 +155,7 @@ function useStore(initial: { tab: TabId; find: FindState }) {
         setFeedback((list) => [{ id: newId(), kind, page, message, status: "new", minutesAgo: 0 }, ...list]);
       },
     };
-  }, [tab, plansTab, focusPost, posts, events, follows, feedback, blocks, friends, incoming, sent, username, usernameChanges, plans, find]);
+  }, [tab, plansTab, focusPost, posts, events, follows, feedback, blocks, friends, incoming, sent, username, usernameChanges, plans, find, initial.embedded]);
 }
 
 export const isoMinutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
