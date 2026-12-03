@@ -12,6 +12,7 @@ import { COLLEGES, SEP, majorsOf, parseAcademicTag } from "@/lib/academics";
 import PostComments from "./PostComments";
 import ReportButton from "./ReportButton";
 import Avatar from "./Avatar";
+import { PersonButton } from "./PersonCard";
 import PostImages from "./PostImages";
 import PostImagePicker, { type PendingImage } from "./PostImagePicker";
 import { IMAGE_BUCKET, MAX_IMAGE_BYTES, IMAGE_SIZE_ERROR } from "@/lib/post-images";
@@ -252,11 +253,13 @@ const { data, count, error } = await query
               {posts.filter((post) => !reported.has(post.id)).map((post) => (
                 <li key={post.id} id={`post-${post.id}`} className={`scroll-mt-24 transition-colors duration-700 ${focusId === post.id ? "bg-brand-soft" : ""}`}>
                   <article className="flex gap-3 px-4 py-4 sm:px-5">
-                    <Avatar name={post.author_name} userId={post.author_id} />
+                    <PersonButton userId={post.author_id} name={post.author_name} className="shrink-0 self-start rounded-full">
+                      <Avatar name={post.author_name} userId={post.author_id} />
+                    </PersonButton>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="min-w-0 truncate text-sm">
-                          <span className="font-bold">{post.author_name || ui("BU student")}</span>
+                          <PersonButton userId={post.author_id} name={post.author_name} className="font-bold hover:underline">{post.author_name || ui("BU student")}</PersonButton>
                           <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString(locale)}
                             className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</time>
                         </p>

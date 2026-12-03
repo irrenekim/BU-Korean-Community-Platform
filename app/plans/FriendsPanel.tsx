@@ -218,8 +218,8 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
               {incoming.map((f) => (
                 <li key={f.friendship_id} className="flex items-center gap-3 py-3">
                   <Avatar name={f.display_name || f.username} userId={f.friend_id} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username}</span>
-                    <span className="text-sm text-gray-500">@{f.username}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username || ui("BU student")}</span>
+                    {f.username && <span className="text-sm text-gray-500">@{f.username}</span>}</span>
                   <button type="button" onClick={() => void accept(f.friendship_id)} className="btn-primary px-3 py-1.5">{ui("Accept")}</button>
                   <button type="button" onClick={() => void remove(f.friendship_id)} className="btn-secondary px-3 py-1.5">{ui("Decline")}</button>
                 </li>
@@ -237,8 +237,8 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
               {accepted.map((f) => (
                 <li key={f.friendship_id} className="flex items-center gap-3 py-3">
                   <Avatar name={f.display_name || f.username} userId={f.friend_id} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username}</span>
-                    <span className="text-sm text-gray-500">@{f.username}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username || ui("BU student")}</span>
+                    {f.username && <span className="text-sm text-gray-500">@{f.username}</span>}</span>
                   <button type="button" onClick={() => void remove(f.friendship_id, ui("Remove @{0} from your friends?", {0: f.username ?? ""}))}
                     className="btn-ghost text-sm">{ui("Remove")}</button>
                 </li>
@@ -247,7 +247,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
           )}
           {sent.length > 0 && (
             <p className="muted mt-3">{ui("Waiting for: ")}{sent.map((f) => (
-              <span key={f.friendship_id} className="mr-2 inline-flex items-center gap-1">@{f.username}
+              <span key={f.friendship_id} className="mr-2 inline-flex items-center gap-1">{f.username ? `@${f.username}` : f.display_name || ui("BU student")}
                 <button type="button" aria-label={ui("Cancel request to {0}", { 0: f.username })} onClick={() => void remove(f.friendship_id)}
                   className="text-brand hover:underline">{ui("cancel")}</button></span>
             ))}</p>

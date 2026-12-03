@@ -5,6 +5,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 import Avatar from "./Avatar";
+import { PersonButton } from "./PersonCard";
 import Icon from "./icons";
 import { timeAgo } from "@/lib/format";
 
@@ -187,11 +188,13 @@ export default function PostComments({ postId, userId, authorName, postAuthorId,
     const showTo = isReply && comment.reply_to_name && comment.reply_to_name !== root.author_name;
     return (
       <div className="flex gap-3">
-        <Avatar name={comment.author_name} userId={comment.author_id} size="sm" />
+        <PersonButton userId={comment.author_id} name={comment.author_name} className="shrink-0 self-start rounded-full">
+          <Avatar name={comment.author_name} userId={comment.author_id} size="sm" />
+        </PersonButton>
         <div className="min-w-0 flex-1">
           <div className={`rounded-xl px-3 py-2 ${comment.is_private ? "border border-dashed border-gray-300 bg-gray-50" : "bg-gray-50"}`}>
             <p className="text-xs text-gray-500">
-              <span className="font-medium text-gray-800">{comment.author_name || ui("BU student")}</span>
+              <PersonButton userId={comment.author_id} name={comment.author_name} className="font-medium text-gray-800 hover:underline">{comment.author_name || ui("BU student")}</PersonButton>
               {showTo && <span className="text-gray-500"> → {comment.reply_to_name}</span>}
               {" · "}
               <time dateTime={comment.created_at} title={new Date(comment.created_at).toLocaleString(locale)}>
