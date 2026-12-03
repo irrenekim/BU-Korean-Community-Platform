@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type PointerEvent, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import Avatar from "@/components/Avatar";
 import Icon, { type IconName } from "@/components/icons";
@@ -12,71 +13,163 @@ import { DAY_FROM, DAY_TO, FRIENDS, MY_BLOCKS, freeWindows, friendBusy, type Fri
 // Front page "Try it": a phone you can actually use, in four short chapters.
 // Each chapter's button opens the full practice page (/try) on the matching tab.
 
-type Chapter = "find" | "reply" | "report" | "games";
+type Chapter = "find" | "reply" | "report" | "games" | "big";
 const CHAPTERS: { id: Chapter; label: string; title: string; sub: string; hint: string; screen: string; tab: IconName }[] = [
   { id: "find", label: "Find a time", title: "Find a time with friends, in seconds.", sub: "No more group-chat polls.", hint: "Tap a friend or a length, or drag across the timeline.", screen: "Plans", tab: "calendar" },
   { id: "reply", label: "Replies", title: "Reply to anyone.", sub: "Public, or just between the two of you.", hint: "Pick Public or Private, then send.", screen: "Academics", tab: "academics" },
   { id: "report", label: "Report", title: "See something off? Report it.", sub: "It disappears for you right away.", hint: "Report the ad, then change your mind.", screen: "Academics", tab: "academics" },
   { id: "games", label: "Games", title: "Games that fill up, fairly.", sub: "When it’s full, you join the waitlist.", hint: "Join a game, or the waitlist.", screen: "Sports", tab: "sports" },
+  { id: "big", label: "Big screen", title: "The whole site, right here.", sub: "Click around. Nothing is saved.", hint: "Post, comment, report, join a game or find a time, all with sample people.", screen: "", tab: "home" },
 ];
+
+// The practice site, loaded only when the "Big screen" chapter is shown.
+const TryApp = dynamic(() => import("@/components/try/TryApp"), { ssr: false });
+
+// Laptops and up: the demo stays put while you scroll, and scrolling moves through the chapters.
+const wideQuery = "(min-width: 1024px)";
+function subscribeWide(callback: () => void) {
+  const mq = window.matchMedia(wideQuery);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+const STEP_VH = 85; // how much scrolling each chapter takes
 
 export default function LandingTry() {
   const { t: ui } = useLanguage();
   const [chapter, setChapter] = useState<Chapter>("find");
+  const [view, setView] = useState<"phone" | "big">("big");
   const current = CHAPTERS.find((c) => c.id === chapter)!;
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia(wideQuery).matches, () => false);
+  const section = useRef<HTMLDivElement>(null);
+  const shown = wide ? CHAPTERS : CHAPTERS.filter((c) => c.id !== "big");
 
+  // Which chapter is on screen depends on how far you've scrolled through this section.
+  useEffect(() => {
+    if (!wide) return;
+    function onScroll() {
+      const el = section.current;
+      if (!el) return;
+      const total = el.offsetHeight - window.innerHeight;
+      const progress = Math.min(0.999, Math.max(0, -el.getBoundingClientRect().top / total));
+      setChapter(CHAPTERS[Math.floor(progress * CHAPTERS.length)].id);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [wide]);
+
+  function go(id: Chapter) {
+    const el = section.current;
+    if (!wide || !el) return setChapter(id);
+    const index = CHAPTERS.findIndex((c) => c.id === id);
+    const total = el.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + ((index + 0.5) / CHAPTERS.length) * total, behavior: "smooth" });
+  }
+
+  const big = chapter === "big";
   return (
-    <div>
-      <div className="mb-5 flex gap-2 overflow-x-auto lg:hidden" role="tablist" aria-label={ui("Chapters")}>
-        {CHAPTERS.map((c) => (
-          <button key={c.id} type="button" role="tab" aria-selected={chapter === c.id} onClick={() => setChapter(c.id)} className={`chip shrink-0 ${chapter === c.id ? "chip-on" : ""}`}>{ui(c.label)}</button>
-        ))}
-      </div>
-      <div className="grid items-center gap-8 lg:grid-cols-[1fr_340px_1fr]">
-        <div>
-          <h3 className="text-[clamp(26px,2.6vw,34px)] font-extrabold leading-tight tracking-[-0.03em]">
-            {ui(current.title)} <span className="text-gray-400">{ui(current.sub)}</span>
-          </h3>
-          <p className="mt-4 text-gray-600">{ui(current.hint)}</p>
+    <div ref={section} style={wide ? { height: `${CHAPTERS.length * STEP_VH + 100}vh` } : undefined}>
+      <div className={wide ? "sticky top-0 flex h-screen flex-col justify-center" : ""}>
+        <div className="mb-5 flex gap-2 overflow-x-auto lg:hidden" role="tablist" aria-label={ui("Chapters")}>
+          {shown.map((c) => (
+            <button key={c.id} type="button" role="tab" aria-selected={chapter === c.id} onClick={() => go(c.id)} className={`chip shrink-0 ${chapter === c.id ? "chip-on" : ""}`}>{ui(c.label)}</button>
+          ))}
         </div>
-
-        <div className="mx-auto w-[320px] max-w-full">
-          <div className="rounded-[46px] bg-white p-2.5 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
-            <div className="relative flex h-[600px] flex-col overflow-hidden rounded-[38px] bg-paper">
-              <p className="border-b border-gray-200 py-3 text-center text-[15px] font-bold">{ui(current.screen)}</p>
-              <div className="flex-1 overflow-hidden p-3">
-                {chapter === "find" && <FindChapter />}
-                {chapter === "reply" && <ReplyChapter />}
-                {chapter === "report" && <ReportChapter />}
-                {chapter === "games" && <GamesChapter />}
-              </div>
-              <div className="m-3 mt-0 grid grid-cols-6 rounded-3xl bg-white p-1.5 ring-1 ring-gray-200">
-                {([["home", "Home"], ["academics", "Academics"], ["sports", "Sports"], ["housing", "Housing"], ["calendar", "Plans"], ["settings", "Me"]] as [IconName, string][]).map(([icon, label]) => (
-                  <span key={label} className={`flex flex-col items-center gap-0.5 rounded-xl py-1 ${icon === current.tab ? "bg-brand-soft text-brand" : "text-gray-500"}`}>
-                    <Icon name={icon} className="h-4 w-4" /><span className="text-[9px] font-bold">{ui(label)}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
+        <div className={`grid items-center gap-8 ${big ? "lg:grid-cols-[220px_1fr_150px]" : "lg:grid-cols-[1fr_340px_1fr]"}`}>
+          <div>
+            <h3 className={`${big ? "text-[26px]" : "text-[clamp(26px,2.6vw,34px)]"} font-extrabold leading-tight tracking-[-0.03em]`}>
+              {ui(current.title)} <span className="text-gray-400">{ui(current.sub)}</span>
+            </h3>
+            <p className="mt-4 text-gray-600">{ui(current.hint)}</p>
           </div>
-          <p className="mt-2 text-center text-xs text-gray-500">{ui("Example screens with sample people.")}</p>
-        </div>
 
-        <nav aria-label={ui("Chapters")} className="hidden lg:block">
-          <ul className="space-y-1">
-            {CHAPTERS.map((c) => (
-              <li key={c.id}>
-                <button type="button" aria-current={chapter === c.id ? "step" : undefined} onClick={() => setChapter(c.id)}
-                  className={`flex w-full items-center justify-end gap-3 rounded-xl px-3 py-2.5 text-right text-[15px] transition ${chapter === c.id ? "font-bold text-ink" : "font-medium text-gray-500 hover:text-ink"}`}>
-                  {ui(c.label)}<span className={`h-0.5 w-4 rounded-full ${chapter === c.id ? "bg-brand" : "bg-gray-300"}`} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+          {big ? (
+            <div className="mx-auto w-full min-w-0 max-w-[880px]">
+              {view === "big" ? (
+                <div className="rounded-[26px] bg-white p-2.5 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
+                  <ScaledApp width={1200} height={720} className="rounded-[18px]" />
+                </div>
+              ) : (
+                <div className="mx-auto w-[320px] rounded-[46px] bg-white p-2.5 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
+                  <ScaledApp width={390} height={760} className="rounded-[38px]" />
+                </div>
+              )}
+              <p className="mt-2 text-center text-xs text-gray-500">{ui("Practice mode: sample people, nothing is saved.")}</p>
+            </div>
+          ) : (
+            <div className="mx-auto w-[320px] max-w-full">
+              <div className="rounded-[46px] bg-white p-2.5 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
+                <div className={`relative flex ${wide ? "h-[min(600px,72vh)]" : "h-[600px]"} flex-col overflow-hidden rounded-[38px] bg-paper`}>
+                  <p className="border-b border-gray-200 py-3 text-center text-[15px] font-bold">{ui(current.screen)}</p>
+                  <div className="flex-1 overflow-hidden p-3">
+                    {chapter === "find" && <FindChapter />}
+                    {chapter === "reply" && <ReplyChapter />}
+                    {chapter === "report" && <ReportChapter />}
+                    {chapter === "games" && <GamesChapter />}
+                  </div>
+                  <div className="m-3 mt-0 grid grid-cols-6 rounded-3xl bg-white p-1.5 ring-1 ring-gray-200">
+                    {([["home", "Home"], ["academics", "Academics"], ["sports", "Sports"], ["housing", "Housing"], ["calendar", "Plans"], ["settings", "Me"]] as [IconName, string][]).map(([icon, label]) => (
+                      <span key={label} className={`flex flex-col items-center gap-0.5 rounded-xl py-1 ${icon === current.tab ? "bg-brand-soft text-brand" : "text-gray-500"}`}>
+                        <Icon name={icon} className="h-4 w-4" /><span className="text-[9px] font-bold">{ui(label)}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <p className="mt-2 text-center text-xs text-gray-500">{ui("Example screens with sample people.")}</p>
+            </div>
+          )}
+
+          <nav aria-label={ui("Chapters")} className="hidden lg:block">
+            <ul className="space-y-1">
+              {CHAPTERS.map((c) => (
+                <li key={c.id}>
+                  <button type="button" aria-current={chapter === c.id ? "step" : undefined} onClick={() => go(c.id)}
+                    className={`flex w-full items-center justify-end gap-3 rounded-xl px-3 py-2.5 text-right text-[15px] transition ${chapter === c.id ? "font-bold text-ink" : "font-medium text-gray-500 hover:text-ink"}`}>
+                    {ui(c.label)}<span className={`h-0.5 rounded-full transition-all ${chapter === c.id ? "w-6 bg-brand" : "w-4 bg-gray-300"}`} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+        <div className="mt-6 flex justify-center">
+          {big ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-full bg-white p-2 pl-5 ring-1 ring-gray-200">
+              <span className="text-sm text-gray-500">{ui("View it on")}</span>
+              <span className="inline-flex rounded-full bg-gray-100 p-1">
+                {([["phone", "Phone"], ["big", "Big screen"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}
+                    className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${view === id ? "bg-white text-ink shadow-sm" : "text-gray-500 hover:text-ink"}`}>{ui(label)}</button>
+                ))}
+              </span>
+              <Link href="/try" className="rounded-full bg-ink px-5 py-2 text-sm font-bold text-paper">{ui("Open the practice page")} ↗</Link>
+            </div>
+          ) : (
+            <Link href="/try" className="btn-primary px-6 py-3 text-base">{ui("Open the practice page")} →</Link>
+          )}
+        </div>
       </div>
-      <div className="mt-8 flex justify-center">
-        <Link href="/try" className="btn-primary px-6 py-3 text-base">{ui("Open the practice page")} →</Link>
+    </div>
+  );
+}
+
+// The practice site drawn at its real size (e.g. 1200 × 720 for a big screen, 390 wide for a phone),
+// then shrunk to fit the frame, so it shows the same layout people get on that device. Clicks still work.
+function ScaledApp({ width, height, className = "" }: { width: number; height: number; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [width]);
+  return (
+    <div ref={box} className={`relative w-full overflow-hidden bg-paper ${className}`} style={{ height: height * scale }}>
+      {/* Absolutely placed, so its real (big) width never stretches the page layout */}
+      <div className="absolute left-0 top-0" style={{ width, height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+        <TryApp embedded />
       </div>
     </div>
   );

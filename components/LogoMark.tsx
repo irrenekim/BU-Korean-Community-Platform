@@ -1,30 +1,29 @@
-// The site logo: a friendly tiger (호랑이), Korea's favorite animal, on a dark rounded square.
+// The site logo: our own Boston terrier (an original drawing, not BU's mascot)
+// on a BU-red rounded square. The red stays fixed so the dog shows on every theme.
 export default function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
     <svg viewBox="0 0 72 72" className={className} aria-hidden="true" focusable="false">
-      <rect width="72" height="72" rx="18" fill="#15171E" />
-      <TigerFace />
+      <rect width="72" height="72" rx="18" fill="#C8102E" />
+      <g transform="translate(6 6) scale(0.833)"><TerrierFace /></g>
     </svg>
   );
 }
 
-export function TigerFace() {
+export function TerrierFace() {
   const ink = "#15171E";
-  const fur = "#F08A24";
   return (
     <g>
-      <circle cx="17" cy="21" r="8" fill={fur} />
-      <circle cx="55" cy="21" r="8" fill={fur} />
-      <circle cx="17" cy="21" r="3.8" fill={ink} />
-      <circle cx="55" cy="21" r="3.8" fill={ink} />
-      <circle cx="36" cy="39" r="23" fill={fur} />
-      <path d="M36 17v7M29 18.5l2 6M43 18.5l-2 6" stroke={ink} strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M14 36h7M14.5 43h6.5M58 36h-7M57.5 43h-6.5" stroke={ink} strokeWidth="2.4" strokeLinecap="round" />
-      <ellipse cx="36" cy="49" rx="11" ry="8" fill="#fff" />
-      <circle cx="28" cy="36" r="2.6" fill={ink} />
-      <circle cx="44" cy="36" r="2.6" fill={ink} />
-      <path d="M32.5 45h7l-3.5 3.6z" fill={ink} />
-      <path d="M36 48.6v2.6M32.4 53q3.6 2.6 7.2 0" fill="none" stroke={ink} strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M14 8 L26 25 Q36 21 46 25 L58 8 Q62 22 60 34 Q60 52 48 59 Q36 65 24 59 Q12 52 12 34 Q10 22 14 8 Z" fill={ink} />
+      <path d="M17.5 15 L24 24.5 L18.5 28 Z" fill="#F4C7CF" />
+      <path d="M54.5 15 L48 24.5 L53.5 28 Z" fill="#F4C7CF" />
+      <path d="M33.5 24 Q36 22.5 38.5 24 L40.5 43 Q36 45 31.5 43 Z" fill="#fff" />
+      <ellipse cx="36" cy="51" rx="11" ry="8" fill="#fff" />
+      <circle cx="26" cy="37" r="4" fill="#fff" />
+      <circle cx="46" cy="37" r="4" fill="#fff" />
+      <circle cx="26.6" cy="37.4" r="2.3" fill={ink} />
+      <circle cx="45.4" cy="37.4" r="2.3" fill={ink} />
+      <ellipse cx="36" cy="46.5" rx="4.6" ry="3" fill={ink} />
+      <path d="M36 49.5v3M32 54q4 3 8 0" fill="none" stroke={ink} strokeWidth="1.6" strokeLinecap="round" />
     </g>
   );
 }

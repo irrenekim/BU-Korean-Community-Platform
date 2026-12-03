@@ -24,25 +24,31 @@ export function usePlans(userId: string) {
   const [username, setUsername] = useState<string | null>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+  const [detailsReady, setDetailsReady] = useState(true);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
     let ignore = false;
     (async () => {
-      const [mine, rsvps, people, profile] = await Promise.all([
-        supabase.from("schedule_blocks").select("id,title,weekday,start_min,end_min,is_public").order("start_min"),
+      const blocksQuery = (columns: string) => supabase.from("schedule_blocks").select(columns).order("start_min");
+      const [full, rsvps, people, profile] = await Promise.all([
+        blocksQuery("id,title,weekday,start_min,end_min,is_public,on_date,starts_on,repeat_until,location,notes"),
         supabase.from("sports_event_rsvps").select("event_id").eq("user_id", userId).eq("status", "attending"),
         supabase.rpc("my_friends"),
         supabase.from("profiles").select("username").maybeSingle(),
       ]);
+      // Missing columns (42703): the calendar-details file hasn't been run yet, so load the basics.
+      const ready = full.error?.code !== "42703";
+      const mine = ready ? full : await blocksQuery("id,title,weekday,start_min,end_min,is_public");
       if (ignore) return;
+      setDetailsReady(ready);
       if (mine.error || people.error) {
         setError("Plans aren't set up yet. Run the friends database file in Supabase.");
         setBlocks([]);
         setFriends([]);
         return;
       }
-      setBlocks((mine.data ?? []) as Block[]);
+      setBlocks((mine.data ?? []) as unknown as Block[]);
       setFriends((people.data ?? []) as Friend[]);
       setUsername(profile.data?.username ?? null);
 
@@ -59,5 +65,5 @@ export function usePlans(userId: string) {
     return () => { ignore = true; };
   }, [supabase, userId, revision]);
 
-  return { blocks, events, friends, username, error, reload };
+  return { blocks, events, friends, username, error, reload, detailsReady };
 }

@@ -7,7 +7,7 @@ import { useSupabase } from "@/lib/supabase/client";
 import AddToCalendar from "@/components/AddToCalendar";
 import Avatar from "@/components/Avatar";
 import {
-  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, addDays, freeSlots, mergeBusy, rangeLabel, sameDay, type Block,
+  DAY_END, DAY_START, EVENT_MINUTES, WEEKDAYS, addDays, blockOn, freeSlots, mergeBusy, rangeLabel, sameDay, type Block,
 } from "@/lib/schedule";
 import type { Friend, MyEvent } from "./usePlans";
 
@@ -48,8 +48,10 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
       if (classes.error) { setError("Could not load friends' schedules."); return; }
       setError("");
       const map: Record<string, Person["busy"]> = Object.fromEntries(picked.map((id) => [id, []]));
-      for (const b of (classes.data ?? []) as { user_id: string; weekday: number; start_min: number; end_min: number; title: string | null }[]) {
-        if (b.weekday === day.getDay()) map[b.user_id]?.push({ start: b.start_min, end: b.end_min, label: b.title });
+      type FriendBlock = { user_id: string; weekday: number; start_min: number; end_min: number; title: string | null;
+        on_date?: string | null; starts_on?: string | null; repeat_until?: string | null };
+      for (const b of (classes.data ?? []) as FriendBlock[]) {
+        if (blockOn(b, day)) map[b.user_id]?.push({ start: b.start_min, end: b.end_min, label: b.title });
       }
       for (const g of (games.data ?? []) as { user_id: string; starts_at: string; title: string }[]) {
         const s = new Date(g.starts_at);
@@ -65,7 +67,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
     id: "me",
     name: ui("You"),
     busy: [
-      ...blocks.filter((b) => b.weekday === day.getDay()).map((b) => ({ start: b.start_min, end: b.end_min, label: b.title })),
+      ...blocks.filter((b) => blockOn(b, day)).map((b) => ({ start: b.start_min, end: b.end_min, label: b.title })),
       ...events.filter((e) => sameDay(new Date(e.starts_at), day)).map((e) => {
         const s = new Date(e.starts_at);
         const min = s.getHours() * 60 + s.getMinutes();

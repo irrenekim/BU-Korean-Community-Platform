@@ -79,7 +79,7 @@ function SignedInPlans({ userId, name }: { userId: string; name: string }) {
       <div role="tabpanel" className="mt-6">
         {!plans.blocks || !plans.friends ? <p role="status" className="muted">{ui("Loading your plans…")}</p> : (
           <>
-            {tab === "week" && <WeekCalendar blocks={plans.blocks} events={plans.events} onChange={plans.reload} />}
+            {tab === "week" && <WeekCalendar blocks={plans.blocks} events={plans.events} onChange={plans.reload} detailsReady={plans.detailsReady} />}
             {tab === "find" && (
               <FindTime blocks={plans.blocks} events={plans.events}
                 friends={plans.friends.filter((f) => f.status === "accepted")} onAddFriends={() => choose("friends")} />
