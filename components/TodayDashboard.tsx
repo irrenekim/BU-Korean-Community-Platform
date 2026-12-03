@@ -121,7 +121,7 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
         <section aria-labelledby="feed-heading" className="min-w-0 xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:grid xl:grid-rows-subgrid xl:items-start">
           <div className="mb-3 flex items-baseline justify-between px-1">
             <h2 id="feed-heading" className="section-title">{ui("Latest from everyone")}</h2>
-            <Link href="/settings" className="text-sm font-medium text-brand hover:underline">{ui("Follow topics")}</Link>
+            <Link href="/settings" className="link-muted">{ui("Follow topics")} →</Link>
           </div>
           {feedError ? (
             <p role="alert" className="px-1 py-6 text-sm text-red-700">{ui("Could not load recent posts. ")}<button type="button" className="underline"
@@ -141,17 +141,15 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
                   </PersonButton>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">
-                        <PersonButton userId={post.author_id} name={post.author_name} className="relative z-10 font-bold hover:underline">{post.author_name || ui("BU student")}</PersonButton>
+                        <PersonButton userId={post.author_id} name={post.author_name} className="relative z-10 font-semibold hover:underline">{post.author_name || ui("BU student")}</PersonButton>
                         <span className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</span>
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                          <Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}
-                        </span>
+                      {/* The title link stretches over the whole row, so tapping anywhere else still opens the post's tab. */}
+                      <Link href={`/${post.category}`} className="mt-1 block break-words text-[16px] font-bold leading-snug after:absolute after:inset-0">{post.title}</Link>
+                      <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="tag"><Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}</span>
                         {post.tag && <span className="tag">{post.tag}</span>}
                       </span>
-                      {/* The title link stretches over the whole row, so tapping anywhere else still opens the post's tab. */}
-                      <Link href={`/${post.category}`} className="mt-1.5 block break-words text-[16px] font-bold leading-snug after:absolute after:inset-0">{post.title}</Link>
                     </span>
                 </li>
               ))}
@@ -163,15 +161,12 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
         <aside className="mt-6 space-y-4 xl:sticky xl:top-6 xl:col-start-2 xl:row-start-2 xl:mt-0 xl:self-start">
           <div className="hidden xl:block"><UpNext next={next} loading={!upcoming} /></div>
 
-          <section className="card p-5">
+          {upcoming && upcoming.length > 0 && <section className="card p-5">
             <div className="flex items-baseline justify-between">
               <h2 className="section-title">{ui("Your schedule")}</h2>
-              <Link href="/plans" className="text-sm font-medium text-brand hover:underline">{ui("Plans")}</Link>
+              <Link href="/plans" className="link-muted">{ui("Plans")} →</Link>
             </div>
-            {!upcoming ? <p className="muted mt-3">{ui("Loading…")}</p> : upcoming.length === 0 ? (
-              <p className="muted mt-2">{ui("Games you RSVP to show up here with a countdown.")}</p>
-            ) : (
-              <ul className="mt-3 space-y-3">
+            <ul className="mt-3 space-y-3">
                 {upcoming.map((event) => (
                   <li key={event.id} className="flex items-center gap-3 text-sm">
                     <span className="w-12 shrink-0 rounded-lg bg-brand-soft py-1 text-center text-xs font-bold text-brand-dark">{dDay(event.starts_at, language)}</span>
@@ -181,15 +176,11 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
                     </span>
                   </li>
                 ))}
-              </ul>
-            )}
-          </section>
+            </ul>
+          </section>}
 
-          <section className="card p-5">
+          {polls && polls.length > 0 && <section className="card p-5">
             <h2 className="section-title">{ui("Waiting for your answer")}</h2>
-            {!polls ? <p className="muted mt-3">{ui("Loading…")}</p> : polls.length === 0 ? (
-              <p className="muted mt-2">{ui("No time polls need you right now.")}</p>
-            ) : (
               <ul className="mt-3 space-y-2">
                 {polls.map((poll) => (
                   <li key={poll.id}>
@@ -201,8 +192,7 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+          </section>}
         </aside>
       </div>
     </div>
@@ -211,21 +201,30 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
 
 function UpNext({ next, loading }: { next: Upcoming | undefined; loading: boolean }) {
   const { t: ui, language } = useLanguage();
+  if (loading || !next) {
+    return (
+      <section className="card p-5">
+        <h2 className="text-sm font-semibold text-gray-500">{ui("Up next")}</h2>
+        {loading ? <p className="muted mt-2">{ui("Loading…")}</p> : (
+          <>
+            <p className="mt-1.5 text-lg font-bold">{ui("Nothing planned yet")}</p>
+            <p className="muted mt-1">{ui("Games you RSVP to show up here with a countdown.")}</p>
+            <Link href="/sports#events" className="btn-secondary mt-4">{ui("Find a game")}</Link>
+          </>
+        )}
+      </section>
+    );
+  }
   return (
     <section className="overflow-hidden rounded-3xl bg-ink p-5 text-paper">
       <h2 className="text-sm font-semibold text-paper/70">{ui("Up next")}</h2>
-      {loading ? <p className="mt-2 text-paper/70">{ui("Loading…")}</p> : next ? (
+      {(
         <>
           <p className="mt-2 text-4xl font-extrabold tracking-tight">{dDay(next.starts_at, language)}</p>
           <p className="mt-2 text-lg font-bold leading-snug">{next.title}</p>
           <p className="mt-1 text-sm text-paper/70">{shortWhen(next.starts_at, language)}</p>
           <p className="text-sm text-paper/70">{next.location}</p>
           {next.status === "waitlisted" && <p className="mt-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">{ui("You’re on the waitlist")}</p>}
-        </>
-      ) : (
-        <>
-          <p className="mt-2 text-lg font-bold">{ui("Nothing planned yet")}</p>
-          <Link href="/sports#events" className="mt-3 inline-flex rounded-full bg-paper px-4 py-2 text-sm font-semibold text-ink hover:opacity-90">{ui("Find a game")}</Link>
         </>
       )}
     </section>

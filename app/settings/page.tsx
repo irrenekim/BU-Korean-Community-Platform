@@ -89,7 +89,7 @@ function FollowList() {
           ))}
         </ul>
       )}
-      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{ui(error)}</p>}
     </section>
   );
 }
@@ -169,7 +169,7 @@ function ContactSettings({ userEmail }: { userEmail: string }) {
         </button>
         {message && <p role="status" className="text-green-700">{ui(message)}</p>}
       </div>
-      {error && <p role="alert" className="text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-danger">{ui(error)}</p>}
     </form>
   );
 }

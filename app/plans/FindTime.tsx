@@ -142,7 +142,7 @@ export default function FindTime({ blocks, events, friends, onAddFriends }: {
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{ui(error)}</p>}
 
       <div className="space-y-5">
         {/* Timeline: each person's busy times, then the shared free times, on an hourly grid */}

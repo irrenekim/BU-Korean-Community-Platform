@@ -78,7 +78,7 @@ export default function SportsEventForm({ onCreated }: { onCreated: () => void }
             {saving ? ui("Creating…") : ui("Create event")}
           </button>
         </fieldset>
-        {error && <p role="alert" className="mt-2 text-sm text-brand">{ui(error)}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-danger">{ui(error)}</p>}
       </form>
     </details>
   );

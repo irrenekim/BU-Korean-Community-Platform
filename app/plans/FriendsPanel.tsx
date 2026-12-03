@@ -126,7 +126,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
             aria-label={ui("Username")} autoComplete="off" autoCapitalize="none" spellCheck={false}
             className="min-w-0 flex-1 bg-transparent py-2.5 outline-none" />
         </div>
-        {nameMessage && <p role="status" className={`text-sm ${nameMessage.ok ? "text-green-700" : "text-brand"}`}>{ui(nameMessage.text, nameMessage.values)}</p>}
+        {nameMessage && <p role="status" className={`text-sm ${nameMessage.ok ? "text-green-700" : "text-danger"}`}>{ui(nameMessage.text, nameMessage.values)}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={busy || !handle.trim()} className="btn-primary">{changing ? ui("Continue") : ui("Save username")}</button>
           {changing && <button type="button" onClick={() => { setEditing(false); setHandle(""); setNameMessage(null); }} className="btn-secondary">{ui("Cancel")}</button>}
@@ -208,7 +208,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
             </div>
             <button type="submit" disabled={busy || !search.trim()} className="btn-primary">{ui("Send request")}</button>
           </div>
-          {message && <p role="status" className={`text-sm ${message.ok ? "text-green-700" : "text-brand"}`}>{ui(message.text, message.values)}</p>}
+          {message && <p role="status" className={`text-sm ${message.ok ? "text-green-700" : "text-danger"}`}>{ui(message.text, message.values)}</p>}
         </form>
 
         {incoming.length > 0 && (
@@ -249,7 +249,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
             <p className="muted mt-3">{ui("Waiting for: ")}{sent.map((f) => (
               <span key={f.friendship_id} className="mr-2 inline-flex items-center gap-1">{f.username ? `@${f.username}` : f.display_name || ui("BU student")}
                 <button type="button" aria-label={ui("Cancel request to {0}", { 0: f.username })} onClick={() => void remove(f.friendship_id)}
-                  className="text-brand hover:underline">{ui("cancel")}</button></span>
+                  className="link">{ui("cancel")}</button></span>
             ))}</p>
           )}
         </section>
@@ -260,7 +260,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="section-title min-w-0 truncate">{ui("You’re @{0}", {0: username})}</h2>
             {recentChanges && !editing && changesLeft > 0 && (
-              <button type="button" onClick={() => { setEditing(true); setNameMessage(null); }} className="shrink-0 text-sm font-semibold text-brand hover:underline">{ui("Change")}</button>
+              <button type="button" onClick={() => { setEditing(true); setNameMessage(null); }} className="shrink-0 text-sm link">{ui("Change")}</button>
             )}
           </div>
           {editing ? (
@@ -270,7 +270,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
             </div>
           ) : (
             <>
-              {nameMessage && <p role="status" className={`mt-1 text-sm ${nameMessage.ok ? "text-green-700" : "text-brand"}`}>{ui(nameMessage.text, nameMessage.values)}</p>}
+              {nameMessage && <p role="status" className={`mt-1 text-sm ${nameMessage.ok ? "text-green-700" : "text-danger"}`}>{ui(nameMessage.text, nameMessage.values)}</p>}
               {recentChanges && changesLeft === 0 && (
                 <p className="muted mt-1">{ui("You’ve used all 3 username changes. You can change it again on {0}.", {0: nextChangeOn})}</p>
               )}
@@ -278,7 +278,7 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-gray-100 px-3 py-2">
                 <span className="min-w-0 flex-1 truncate text-sm">{inviteLink}</span>
                 <button type="button" onClick={() => { void navigator.clipboard.writeText(inviteLink); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-              className="shrink-0 text-sm font-semibold text-brand">{copied ? ui("Copied") : ui("Copy")}</button>
+              className="link shrink-0 text-sm">{copied ? ui("Copied") : ui("Copy")}</button>
               </div>
             </>
           )}

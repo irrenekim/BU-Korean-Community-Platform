@@ -37,12 +37,12 @@ export function TryHome() {
                 <button type="button" onClick={() => { demo.setTab(post.category); demo.setFocusPost(post.id); }} className="flex w-full gap-3 px-4 py-4 text-left hover:bg-gray-50 sm:px-5">
                   <Avatar name={post.author ?? ui("You")} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm"><span className="font-bold">{post.author ?? ui("You")}</span><span className="ml-2 text-gray-500">{timeAgo(isoMinutesAgo(post.minutesAgo), language)}</span></span>
-                    <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700"><Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}</span>
+                    <span className="block truncate text-sm"><span className="font-semibold">{post.author ?? ui("You")}</span><span className="ml-2 text-gray-500">{timeAgo(isoMinutesAgo(post.minutesAgo), language)}</span></span>
+                    <span className="mt-1 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
+                    <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className="tag"><Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}</span>
                       <span className="tag">{post.tag}</span>
                     </span>
-                    <span className="mt-1.5 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
                   </span>
                 </button>
               </li>
@@ -50,24 +50,23 @@ export function TryHome() {
           </ul>
         </section>
         <aside className="space-y-4 xl:col-start-2 xl:row-start-2 xl:self-start">
-          <section className="rounded-3xl bg-ink p-5 text-paper">
-            <h2 className="text-sm font-semibold opacity-70">{ui("Up next")}</h2>
-            {next ? (
-              <>
-                <p className="mt-2 text-4xl font-extrabold tracking-tight">{dDay(eventIso(next.daysAhead, next.hour), language)}</p>
-                <p className="mt-2 text-lg font-bold">{next.title}</p>
-                <p className="text-sm opacity-70">{shortWhen(eventIso(next.daysAhead, next.hour), language)} · {next.location}</p>
-              </>
-            ) : (
-              <>
-                <p className="mt-2 text-lg font-bold">{ui("Nothing planned yet")}</p>
-                <button type="button" onClick={() => demo.setTab("sports")} className="mt-3 inline-flex rounded-full bg-paper px-4 py-2 text-sm font-semibold text-ink">{ui("Find a game")}</button>
-              </>
-            )}
-          </section>
-          <section className="card p-5">
+          {next ? (
+            <section className="rounded-3xl bg-ink p-5 text-paper">
+              <h2 className="text-sm font-semibold opacity-70">{ui("Up next")}</h2>
+              <p className="mt-2 text-4xl font-extrabold tracking-tight">{dDay(eventIso(next.daysAhead, next.hour), language)}</p>
+              <p className="mt-2 text-lg font-bold">{next.title}</p>
+              <p className="text-sm opacity-70">{shortWhen(eventIso(next.daysAhead, next.hour), language)} · {next.location}</p>
+            </section>
+          ) : (
+            <section className="card p-5">
+              <h2 className="text-sm font-semibold text-gray-500">{ui("Up next")}</h2>
+              <p className="mt-1.5 text-lg font-bold">{ui("Nothing planned yet")}</p>
+              <p className="muted mt-1">{ui("Games you RSVP to show up here with a countdown.")}</p>
+              <button type="button" onClick={() => demo.setTab("sports")} className="btn-secondary mt-4">{ui("Find a game")}</button>
+            </section>
+          )}
+          {mine.length > 0 && <section className="card p-5">
             <h2 className="section-title">{ui("Your schedule")}</h2>
-            {mine.length === 0 ? <p className="muted mt-2">{ui("Games you RSVP to show up here with a countdown.")}</p> : (
               <ul className="mt-3 space-y-3">
                 {mine.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 text-sm">
@@ -77,8 +76,7 @@ export function TryHome() {
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+          </section>}
         </aside>
       </div>
     </div>
@@ -136,7 +134,7 @@ export function TrySettings() {
                     <span className="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">{ui("Waiting for review")}</span>
                   </div>
                   <p className="mt-1.5 truncate text-sm font-semibold">{post.title}</p>
-                  <button type="button" onClick={() => { demo.withdrawReport(post.id); setWithdrawn((w) => [...w, post.id]); }} className="mt-1 text-sm font-semibold text-brand hover:underline">{ui("Withdraw report")}</button>
+                  <button type="button" onClick={() => { demo.withdrawReport(post.id); setWithdrawn((w) => [...w, post.id]); }} className="mt-1 text-sm link">{ui("Withdraw report")}</button>
                 </li>
               ))}
               {withdrawn.filter((id) => !reported.some((p) => p.id === id)).map((id) => {
@@ -148,7 +146,7 @@ export function TrySettings() {
                     <div className="flex items-center gap-1.5 text-sm"><span className="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">{ui("Withdrawn")}</span></div>
                     <p className="mt-1.5 truncate text-sm font-semibold">{post.title}</p>
                     <p className="mt-1 text-sm"><span className="text-gray-600">{ui("The post is back in {0}.", { 0: ui(where.label) })}</span>{" "}
-                      <button type="button" onClick={() => { demo.setTab(post.category); demo.setFocusPost(post.id); }} className="font-semibold text-brand hover:underline">{ui("View post")}</button></p>
+                      <button type="button" onClick={() => { demo.setTab(post.category); demo.setFocusPost(post.id); }} className="link">{ui("View post")}</button></p>
                   </li>
                 );
               })}

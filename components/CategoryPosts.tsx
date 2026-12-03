@@ -241,7 +241,7 @@ const { data, count, error } = await query
             {!loading && !loadError && <span className="muted">{ui("{0} posts", {0: total})}</span>}
           </div>
           {loading ? <p role="status" className="muted px-1 py-6">{ui("Loading posts…")}</p> : loadError ? (
-            <p role="alert" className="px-1 text-brand">{ui(loadError)} <button onClick={refresh} className="underline">{ui("Retry")}</button></p>
+            <p role="alert" className="px-1 text-danger">{ui(loadError)} <button onClick={refresh} className="underline">{ui("Retry")}</button></p>
           ) : posts.length === 0 ? (
             <div className="card px-6 py-12 text-center">
               <p className="font-semibold">{filter ? ui("Nothing in {0} yet", { 0: filter }) : ui("Nothing here yet")}</p>
@@ -259,7 +259,7 @@ const { data, count, error } = await query
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="min-w-0 truncate text-sm">
-                          <PersonButton userId={post.author_id} name={post.author_name} className="font-bold hover:underline">{post.author_name || ui("BU student")}</PersonButton>
+                          <PersonButton userId={post.author_id} name={post.author_name} className="font-semibold hover:underline">{post.author_name || ui("BU student")}</PersonButton>
                           <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString(locale)}
                             className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</time>
                         </p>
@@ -526,7 +526,7 @@ function FollowButton({ category, filter }: { category: CategorySlug; filter: st
       <p className="muted">
         {followId ? ui("We'll email you when a new post matches. Manage in My settings.") : ui("Get an email when a new post matches this filter.")}
       </p>
-      {error && <p role="alert" className="text-sm text-brand">{ui(error)}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{ui(error)}</p>}
     </div>
   );
 }
