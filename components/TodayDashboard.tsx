@@ -9,6 +9,7 @@ import { dDay, shortWhen, timeAgo } from "@/lib/format";
 import type { CategorySlug } from "@/lib/categories";
 import Avatar from "./Avatar";
 import Icon from "./icons";
+import { LanguageToggle } from "./LanguagePicker";
 
 // The logged-in home screen: what's next for you, polls waiting on you,
 // and the five newest posts across all categories — all in one glance.
@@ -102,102 +103,107 @@ export default function TodayDashboard({ firstName, userId }: { firstName: strin
   const next = upcoming?.[0];
 
   return (
-    <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="min-w-0 space-y-5">
-        <header>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-gray-200 pb-5">
+        <div className="min-w-0">
           <p className="text-sm text-gray-500">{today}</p>
           <h1 className="text-[28px] font-extrabold leading-tight tracking-tight">{ui(`${greeting}, {0}`, {0: firstName})}</h1>
-        </header>
+        </div>
+        <LanguageToggle />
+      </header>
 
-        {/* Up next (shown here on phones; in the right column on big screens) */}
-        <div className="xl:hidden"><UpNext next={next} loading={!upcoming} /></div>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-8">
+        <div className="min-w-0 space-y-5">
+          {/* Up next (shown here on phones; in the right column on big screens) */}
+          <div className="xl:hidden"><UpNext next={next} loading={!upcoming} /></div>
 
-        <section aria-labelledby="feed-heading">
-          <div className="mb-2 flex items-baseline justify-between px-1">
-            <h2 id="feed-heading" className="section-title">{ui("Latest from everyone")}</h2>
-            <Link href="/settings" className="text-sm font-medium text-brand hover:underline">{ui("Follow topics")}</Link>
-          </div>
-          {feedError ? (
-            <p role="alert" className="px-1 py-6 text-sm text-red-700">{ui("Could not load recent posts. ")}<button type="button" className="underline"
-                onClick={() => setFeedRevision((value) => value + 1)}>{ui("Retry")}</button>
-            </p>
-          ) : !feed ? <p role="status" className="muted px-1 py-6">{ui("Loading…")}</p> : feed.length === 0 ? (
-            <div className="rounded-lg bg-white px-6 py-10 text-center">
-              <p className="font-semibold">{ui("No posts yet")}</p>
-              <p className="muted mt-1">{ui("Pick a tab and write the first post.")}</p>
+          <section aria-labelledby="feed-heading">
+            <div className="mb-3 flex items-baseline justify-between px-1">
+              <h2 id="feed-heading" className="section-title">{ui("Latest from everyone")}</h2>
+              <Link href="/settings" className="text-sm font-medium text-brand hover:underline">{ui("Follow topics")}</Link>
             </div>
-          ) : (
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-lg bg-white">
-              {feed.map((post) => (
-                <li key={post.id}>
-                  <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
-                    <Avatar name={post.author_name} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">
-                        <span className="font-bold">{post.author_name || ui("BU student")}</span>
-                        <span className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</span>
-                      </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
-                          <Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}
+            {feedError ? (
+              <p role="alert" className="px-1 py-6 text-sm text-red-700">{ui("Could not load recent posts. ")}<button type="button" className="underline"
+                  onClick={() => setFeedRevision((value) => value + 1)}>{ui("Retry")}</button>
+              </p>
+            ) : !feed ? <p role="status" className="muted px-1 py-6">{ui("Loading…")}</p> : feed.length === 0 ? (
+              <div className="card px-6 py-10 text-center">
+                <p className="font-semibold">{ui("No posts yet")}</p>
+                <p className="muted mt-1">{ui("Pick a tab and write the first post.")}</p>
+              </div>
+            ) : (
+              <ul className="card divide-y divide-gray-100 overflow-hidden">
+                {feed.map((post) => (
+                  <li key={post.id}>
+                    <Link href={`/${post.category}`} className="flex gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5">
+                      <Avatar name={post.author_name} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm">
+                          <span className="font-bold">{post.author_name || ui("BU student")}</span>
+                          <span className="ml-2 text-gray-500">{timeAgo(post.created_at, language)}</span>
                         </span>
-                        {post.tag && <span className="tag">{post.tag}</span>}
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700">
+                            <Icon name={post.category} className="h-3.5 w-3.5" />{ui(tabName[post.category])}
+                          </span>
+                          {post.tag && <span className="tag">{post.tag}</span>}
+                        </span>
+                        <span className="mt-1.5 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
                       </span>
-                      <span className="mt-1.5 block break-words text-[16px] font-bold leading-snug">{post.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* Right column: starts on the same line as "Latest from everyone" */}
+        <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
+          <div className="hidden xl:block"><UpNext next={next} loading={!upcoming} /></div>
+
+          <section className="card p-5">
+            <div className="flex items-baseline justify-between">
+              <h2 className="section-title">{ui("Your schedule")}</h2>
+              <Link href="/plans" className="text-sm font-medium text-brand hover:underline">{ui("Plans")}</Link>
+            </div>
+            {!upcoming ? <p className="muted mt-3">{ui("Loading…")}</p> : upcoming.length === 0 ? (
+              <p className="muted mt-2">{ui("Games you RSVP to show up here with a countdown.")}</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {upcoming.map((event) => (
+                  <li key={event.id} className="flex items-center gap-3 text-sm">
+                    <span className="w-12 shrink-0 rounded-lg bg-brand-soft py-1 text-center text-xs font-bold text-brand-dark">{dDay(event.starts_at, language)}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{event.title}</span>
+                      <span className="text-gray-500">{shortWhen(event.starts_at, language)}</span>
                     </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="card p-5">
+            <h2 className="section-title">{ui("Waiting for your answer")}</h2>
+            {!polls ? <p className="muted mt-3">{ui("Loading…")}</p> : polls.length === 0 ? (
+              <p className="muted mt-2">{ui("No time polls need you right now.")}</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {polls.map((poll) => (
+                  <li key={poll.id}>
+                    <Link href="/sports#find-a-time" className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50 px-3 py-2.5 text-sm hover:bg-gray-100">
+                      <span className="min-w-0 truncate"><span className="font-semibold">{poll.title}</span>
+                        <span className="block text-xs text-gray-500">{poll.sport} · {poll.slots} {ui("times offered")}</span></span>
+                      <span className="shrink-0 font-semibold text-brand">{ui("Answer")}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
       </div>
-
-      {/* Right column */}
-      <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start">
-        <div className="hidden xl:block"><UpNext next={next} loading={!upcoming} /></div>
-
-        <section className="card p-5">
-          <div className="flex items-baseline justify-between">
-            <h2 className="section-title">{ui("Your schedule")}</h2>
-            <Link href="/plans" className="text-sm font-medium text-brand hover:underline">{ui("Plans")}</Link>
-          </div>
-          {!upcoming ? <p className="muted mt-3">{ui("Loading…")}</p> : upcoming.length === 0 ? (
-            <p className="muted mt-2">{ui("Games you RSVP to show up here with a countdown.")}</p>
-          ) : (
-            <ul className="mt-3 space-y-3">
-              {upcoming.map((event) => (
-                <li key={event.id} className="flex items-center gap-3 text-sm">
-                  <span className="w-12 shrink-0 rounded-lg bg-brand-soft py-1 text-center text-xs font-bold text-brand-dark">{dDay(event.starts_at, language)}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{event.title}</span>
-                    <span className="text-gray-500">{shortWhen(event.starts_at, language)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="card p-5">
-          <h2 className="section-title">{ui("Waiting for your answer")}</h2>
-          {!polls ? <p className="muted mt-3">{ui("Loading…")}</p> : polls.length === 0 ? (
-            <p className="muted mt-2">{ui("No time polls need you right now.")}</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {polls.map((poll) => (
-                <li key={poll.id}>
-                  <Link href="/sports#find-a-time" className="flex items-center justify-between gap-3 rounded-2xl bg-gray-50 px-3 py-2.5 text-sm hover:bg-gray-100">
-                    <span className="min-w-0 truncate"><span className="font-semibold">{poll.title}</span>
-                      <span className="block text-xs text-gray-500">{poll.sport} · {poll.slots} {ui("times offered")}</span></span>
-                    <span className="shrink-0 font-semibold text-brand">{ui("Answer")}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </aside>
     </div>
   );
 }

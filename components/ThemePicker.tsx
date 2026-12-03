@@ -59,7 +59,7 @@ export default function ThemePicker() {
                   </span>
                   <span className="mx-2.5 mb-2.5 block h-4 w-12 rounded-full" style={{ background: accent }} />
                 </span>
-                <span className="mt-1.5 block px-0.5 text-sm font-semibold">{ui(option.name)}</span>
+                <span className="mt-1.5 block truncate px-0.5 text-sm font-semibold">{ui(option.name)}</span>
               </button>
             );
           })}

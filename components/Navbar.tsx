@@ -52,11 +52,8 @@ function MemberShell({ children }: { children: ReactNode }) {
             const active = isActive(pathname, link.href);
             return (
               <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] transition ${
-                  active ? link.href === "/"
-                    ? "home-nav-active font-bold text-ink"
-                    : "bg-white font-bold text-ink shadow-sm ring-1 ring-gray-200"
-                    : "font-medium text-gray-600 hover:bg-white/70 hover:text-ink"
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition ${
+                  active ? "nav-active font-bold text-ink" : "font-medium text-gray-600 hover:bg-white/70 hover:text-ink"
                 }`}>
                 <Icon name={link.icon} className={`h-[22px] w-[22px] ${active ? "text-brand" : ""}`} />
                 {ui(link.label)}
@@ -66,8 +63,8 @@ function MemberShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto space-y-3">
           <Link href={feedbackHref} aria-current={pathname.startsWith("/feedback") ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] transition ${
-              pathname.startsWith("/feedback") ? "bg-white font-bold text-ink shadow-sm ring-1 ring-gray-200" : "font-medium text-gray-600 hover:bg-white/70 hover:text-ink"
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition ${
+              pathname.startsWith("/feedback") ? "nav-active font-bold text-ink" : "font-medium text-gray-600 hover:bg-white/70 hover:text-ink"
             }`}>
             <Icon name="feedback" className={`h-[22px] w-[22px] ${pathname.startsWith("/feedback") ? "text-brand" : ""}`} />{ui("Send feedback")}</Link>
           <Show when="signed-out">

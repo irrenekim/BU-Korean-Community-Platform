@@ -81,8 +81,8 @@ body {
 
 /* Home auth controls keep an 8px corner without changing other app buttons. */
 .home-auth-button { border-radius: 8px; }
-.home-nav-active {
-  border-radius: 6px;
-  background-color: var(--color-gray-200);
-  box-shadow: inset 3px 0 0 #c8102e;
+/* Active item in the left menu: white card with a bar in the theme color. */
+.nav-active {
+  background-color: var(--color-white);
+  box-shadow: inset 3px 0 0 var(--color-brand), 0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px var(--color-gray-200);
 }

@@ -3,11 +3,11 @@
 // and saves the person's pick in this browser (localStorage).
 
 export const THEMES = [
-  { id: "minimal", name: "Minimal", swatch: ["#f5f5f5", "#111113", "#e8e8e8"] },
+  { id: "minimal", name: "Mono", swatch: ["#f5f5f5", "#111113", "#e8e8e8"] },
   { id: "bu", name: "BU Red", swatch: ["#f7f4f4", "#c8102e", "#f9e3e6"] },
-  { id: "night", name: "Seoul Night", swatch: ["#f3f4fb", "#4f46e5", "#e6e7fd"] },
-  { id: "celadon", name: "Celadon", swatch: ["#f1f6f4", "#0f8a73", "#d9eee7"] },
-  { id: "blossom", name: "Cherry Blossom", swatch: ["#faf4f6", "#d6336c", "#fbe2eb"] },
+  { id: "night", name: "Indigo", swatch: ["#f3f4fb", "#4f46e5", "#e6e7fd"] },
+  { id: "celadon", name: "Jade", swatch: ["#f1f6f4", "#0f8a73", "#d9eee7"] },
+  { id: "blossom", name: "Rose", swatch: ["#faf4f6", "#d6336c", "#fbe2eb"] },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
