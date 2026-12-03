@@ -7,24 +7,9 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 import { timeAgo } from "@/lib/format";
-import Avatar from "@/components/Avatar";
-
-type Kind = "bug" | "idea" | "other";
-type Item = { id: number; author_name: string; kind: Kind; page: string | null; message: string; status: "new" | "seen" | "fixed"; created_at: string };
-
-const KINDS: { value: Kind; label: string; hint: string }[] = [
-  { value: "bug", label: "Something's broken", hint: "What did you do, and what happened instead?" },
-  { value: "idea", label: "Idea", hint: "What would make the site more useful for you?" },
-  { value: "other", label: "Other", hint: "Anything else you want the team to know." },
-];
+import { FEEDBACK_STATUS, KINDS, type FeedbackItem, type Kind } from "@/lib/feedback";
 
 const PAGES = ["Home", "Academics", "Sports", "Housing", "Plans", "My settings", "Signing in", "Whole site"];
-
-const STATUS: Record<Item["status"], { label: string; className: string }> = {
-  new: { label: "New", className: "bg-gray-100 text-gray-600" },
-  seen: { label: "Team saw it", className: "bg-brand-soft text-brand-dark" },
-  fixed: { label: "Fixed", className: "bg-green-100 text-green-800" },
-};
 
 const FILTERS: { value: "all" | Kind; label: string }[] = [
   { value: "all", label: "All" },
@@ -47,13 +32,15 @@ export default function FeedbackForm() {
   const { isLoaded, session } = useSession();
   const supabase = useSupabase();
   const from = useSearchParams().get("from");
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [items, setItems] = useState<FeedbackItem[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [filter, setFilter] = useState<"all" | Kind>("all");
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Everyone can read the feedback, logged in or not.
+  // Feedback is private: you only see what you sent.
+  const signedIn = Boolean(session);
   useEffect(() => {
+    if (!signedIn) return;
     let ignore = false;
     supabase
       .from("feedback")
@@ -63,10 +50,10 @@ export default function FeedbackForm() {
       .then(({ data, error }) => {
         if (ignore) return;
         if (error) setLoadError("Feedback isn't set up yet. Run the feedback database file in Supabase.");
-        else setItems(data as Item[]);
+        else setItems(data as FeedbackItem[]);
       });
     return () => { ignore = true; };
-  }, [supabase, reloadKey]);
+  }, [supabase, reloadKey, signedIn]);
 
   const firstName =
     session?.user.firstName?.trim() || session?.user.fullName?.trim().split(" ")[0] || "BU student";
@@ -78,14 +65,17 @@ export default function FeedbackForm() {
         <Form initialPage={pageFromPath(from)} authorName={firstName} onSent={() => setReloadKey((k) => k + 1)} />
       ) : (
         <div className="card flex flex-wrap items-center justify-between gap-3 p-5">
-          <p className="text-gray-700">{ui("Log in to send feedback. Anyone can read it below.")}</p>
+          <p className="text-gray-700">{ui("Log in to send feedback and see what you’ve sent.")}</p>
           <SignInButton mode="modal"><button className="btn-primary">{ui("Log in")}</button></SignInButton>
         </div>
       )}
 
-      <section className="space-y-3">
+      {session && <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="section-title">{ui("What people have sent")}{items ? ` (${items.length})` : ""}</h2>
+          <div>
+            <h2 className="section-title">{ui("What you’ve sent")}{items ? ` (${items.length})` : ""}</h2>
+            <p className="muted">{ui("Only you and the team can see your feedback.")}</p>
+          </div>
           <div className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => (
               <button key={f.value} type="button" aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}
@@ -96,17 +86,15 @@ export default function FeedbackForm() {
         {loadError ? <p role="alert" className="text-brand">{ui(loadError)}</p>
           : !items ? <p role="status" className="muted">{ui("Loading…")}</p>
           : shown.length === 0 ? (
-            <p className="card p-5 text-gray-600">{items.length === 0 ? ui("Nothing yet. Be the first to tell the team what you think.") : ui("Nothing in this group yet.")}</p>
+            <p className="card p-5 text-gray-600">{items.length === 0 ? ui("You haven’t sent any feedback yet.") : ui("Nothing in this group yet.")}</p>
           ) : (
             <ul className="space-y-2">
               {shown.map((item) => (
                 <li key={item.id} className="card flex gap-3 p-4">
-                  <Avatar name={item.author_name} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                      <span className="font-bold text-ink">{item.author_name}</span>
-                      <span className="text-gray-400">{timeAgo(item.created_at, language)}</span>
-                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[item.status].className}`}>{ui(STATUS[item.status].label)}</span>
+                      <span className="text-gray-500">{timeAgo(item.created_at, language)}</span>
+                      <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${FEEDBACK_STATUS[item.status].className}`}>{ui(FEEDBACK_STATUS[item.status].label)}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       <span className="tag">{ui(KINDS.find((k) => k.value === item.kind)?.label)}</span>
@@ -118,7 +106,7 @@ export default function FeedbackForm() {
               ))}
             </ul>
           )}
-      </section>
+      </section>}
     </>
   );
 }
