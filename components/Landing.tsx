@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { SignInButton, SignUpButton } from "@clerk/nextjs";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LanguageToggle } from "@/components/LanguagePicker";
 import ThemePicker from "@/components/ThemePicker";
+import LandingTry from "@/components/LandingTry";
 import LogoMark from "@/components/LogoMark";
 import Icon, { type IconName } from "@/components/icons";
-import { DAY_END, DAY_START, freeSlots, mergeBusy, rangeLabel } from "@/lib/schedule";
 
 // The front page for visitors who aren't logged in. Plain cards, no gradients.
 // Everything shown here is something the site really does; the people and posts are samples.
@@ -28,8 +28,8 @@ export default function Landing() {
           <Board />
         </Band>
 
-        <Band id="try" title={ui("Find a time without the group-chat poll")} note={ui("Pick how long. The hours when all four of you are free light up.")}>
-          <TryFindTime />
+        <Band id="try" title={ui("Try it")} note={ui("Everything on this phone works. Open the practice page to try the whole site, no account needed.")}>
+          <LandingTry />
         </Band>
 
         <Band id="style" title={ui("Pick a style")} note={ui("Same site, your colors. Pick light or dark and a color. It’s saved in this browser and follows you to every page.")}>
@@ -101,9 +101,9 @@ function Hero() {
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <SignUpButton mode="modal"><button className="btn-primary home-auth-button px-6 py-3 text-base">{ui("Join with @bu.edu")} →</button></SignUpButton>
-          <SignInButton mode="modal"><button className="btn-secondary home-auth-button px-6 py-3 text-base">{ui("Log in")}</button></SignInButton>
+          <Link href="/try" className="btn-secondary px-6 py-3 text-base">{ui("Try it first")}</Link>
         </div>
-        <p className="mt-4 text-sm text-gray-500">{ui("Only verified BU emails can join.")}</p>
+        <p className="mt-4 text-sm text-gray-500">{ui("Only verified BU emails can join.")} <SignInButton mode="modal"><button className="font-semibold text-ink underline underline-offset-2">{ui("Log in")}</button></SignInButton></p>
       </div>
       <PhonePreview />
     </section>
@@ -237,100 +237,6 @@ function Board() {
       </Link>
     </div>
   );
-}
-
-// A working mini "Find a time" with four sample schedules.
-const PEOPLE: { initials: string; name: string; busy: [number, number][] }[] = [
-  { initials: "IK", name: "You", busy: [[570, 645], [840, 915], [1080, 1170]] },
-  { initials: "MJ", name: "Minji", busy: [[480, 600], [900, 960], [1020, 1110]] },
-  { initials: "JH", name: "Jaehyun", busy: [[600, 720], [870, 930], [1140, 1200]] },
-  { initials: "SY", name: "Soyeon", busy: [[660, 720], [810, 840], [990, 1080]] },
-];
-const HOURS = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => DAY_START / 60 + i);
-const pct = (min: number) => ((min - DAY_START) / (DAY_END - DAY_START)) * 100;
-
-function TryFindTime() {
-  const { t: ui, language } = useLanguage();
-  const [minutes, setMinutes] = useState(60);
-  const busy = useMemo(() => mergeBusy(PEOPLE.flatMap((p) => p.busy.map(([start, end]) => ({ start, end })))), []);
-  const free = freeSlots(busy, 15);
-  const fits = freeSlots(busy, minutes);
-  const pick = fits[0] ? { start: fits[0].start, end: fits[0].start + minutes } : null;
-  const hourLabel = (h: number) => language === "ko" ? `${h}시` : `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "am" : "pm"}`;
-
-  return (
-    <div className="grid items-center gap-7 lg:grid-cols-[1.5fr_1fr]">
-      <div className={`${glass} min-w-0 p-5`}>
-        <p className="mb-2 text-sm font-bold">{ui("How long")}</p>
-        <div className="mb-4 inline-flex rounded-full bg-gray-100 p-1">
-          {[30, 60, 120].map((d) => (
-            <button key={d} type="button" aria-pressed={minutes === d} onClick={() => setMinutes(d)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${minutes === d ? "bg-white text-ink shadow-sm" : "text-gray-500 hover:text-ink"}`}>
-              {d < 60 ? ui("{0}m", { 0: d }) : ui("{0}h", { 0: d / 60 })}
-            </button>
-          ))}
-        </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-[560px] space-y-2">
-            <div className="flex gap-2">
-              <span className="w-24 shrink-0" />
-              <div className="relative h-4 flex-1 text-[11px] text-gray-500">
-                {HOURS.filter((h) => h % 2 === 0).map((h) => (
-                  <span key={h} className="absolute whitespace-nowrap" style={{ left: `${pct(h * 60)}%`, transform: h === HOURS[0] ? "none" : "translateX(-50%)" }}>{hourLabel(h)}</span>
-                ))}
-              </div>
-            </div>
-            {PEOPLE.map((p) => (
-              <Row key={p.initials} label={<><Initials text={p.initials} />{ui(p.name)}</>}>
-                {p.busy.map(([s, e]) => <Bar key={s} start={s} end={e} className="bg-[repeating-linear-gradient(135deg,var(--color-gray-300)_0_2px,transparent_2px_6px)]" />)}
-              </Row>
-            ))}
-            <Row label={<span className="font-bold">{ui("Everyone")}</span>}>
-              {free.map((s) => <Bar key={s.start} start={s.start} end={s.end} className="bg-brand-soft" />)}
-              {pick && <Bar start={pick.start} end={pick.end} className="bg-brand ring-2 ring-white" />}
-            </Row>
-            <div className="ml-[104px] flex gap-4 pt-1 text-xs text-gray-500">
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-[repeating-linear-gradient(135deg,var(--color-gray-300)_0_2px,transparent_2px_6px)]" />{ui("Busy")}</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-brand-soft" />{ui("Everyone’s free")}</span>
-              <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded bg-brand" />{ui("Your pick")}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div aria-live="polite">
-        {pick ? (
-          <>
-            <p className="text-sm text-gray-500">{ui("Everyone’s free")}</p>
-            <p className="mb-4 text-[clamp(28px,3vw,38px)] font-extrabold tracking-tight">{rangeLabel(pick.start, pick.end, language)}</p>
-          </>
-        ) : (
-          <p className="mb-4 font-semibold">{ui("Nothing works for all four. Try a shorter plan.")}</p>
-        )}
-        <SignUpButton mode="modal"><button className="btn-primary home-auth-button px-5 py-2.5">{ui("Make it a plan")} →</button></SignUpButton>
-        <p className="mt-3 text-sm text-gray-500">{ui("In the app, it uses your real classes and your friends’ schedules. Friends only see “Busy”.")}</p>
-      </div>
-    </div>
-  );
-}
-
-function Initials({ text }: { text: string }) {
-  return <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-[10px] font-extrabold text-brand-dark">{text}</span>;
-}
-
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="flex w-24 shrink-0 items-center gap-1.5 truncate text-sm font-semibold">{label}</span>
-      <div className="relative h-7 flex-1 overflow-hidden rounded-lg bg-gray-50 ring-1 ring-gray-200">
-        {HOURS.slice(1, -1).map((h) => <span key={h} aria-hidden className="absolute inset-y-0 w-px bg-gray-200" style={{ left: `${pct(h * 60)}%` }} />)}
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Bar({ start, end, className }: { start: number; end: number; className: string }) {
-  return <span className={`absolute inset-y-1 rounded-md ${className}`} style={{ left: `${pct(start)}%`, width: `${pct(end) - pct(start)}%` }} />;
 }
 
 function Features() {
