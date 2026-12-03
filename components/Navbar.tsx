@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Show, SignInButton, SignUpButton, UserButton, useSession } from "@clerk/nextjs";
+import LogoMark from "@/components/LogoMark";
 import Icon, { type IconName } from "./icons";
 
 // The app frame around every page:
@@ -27,7 +28,7 @@ function Logo() {
   const { t: ui } = useLanguage();
   return (
     <Link href="/" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-base font-extrabold text-on-brand">{ui("한")}</span>
+      <LogoMark className="h-9 w-9 shrink-0" />
       <span className="leading-tight">
         <span className="block text-[15px] font-extrabold tracking-tight text-ink">{ui("Korean Community")}</span>
         <span className="block text-xs font-medium text-gray-500">{ui("Boston University")}</span>
