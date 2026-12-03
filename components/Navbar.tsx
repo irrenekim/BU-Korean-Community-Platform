@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Show, SignInButton, SignUpButton, UserButton, useSession } from "@clerk/nextjs";
+import AdminFeedbackLink from "./AdminFeedbackLink";
 import LogoMark from "@/components/LogoMark";
 import Icon, { type IconName } from "./icons";
 
@@ -61,6 +62,7 @@ function MemberShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
+          <AdminFeedbackLink />
         </nav>
         <div className="mt-auto space-y-3">
           <Link href={feedbackHref} aria-current={pathname.startsWith("/feedback") ? "page" : undefined}
@@ -88,6 +90,7 @@ function MemberShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-40 flex items-center justify-between border-b border-gray-200 bg-paper/90 px-4 py-2.5 backdrop-blur lg:hidden">
           <Logo />
           <div className="flex items-center gap-2">
+            <AdminFeedbackLink compact />
             <Link href={feedbackHref} aria-label={ui("Send feedback")} title={ui("Send feedback")}
               className={`grid h-9 w-9 place-items-center rounded-full ${pathname.startsWith("/feedback") ? "bg-white text-brand ring-1 ring-gray-200" : "text-gray-600 hover:bg-white"}`}>
               <Icon name="feedback" className="h-[22px] w-[22px]" />
