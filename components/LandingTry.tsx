@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import Avatar from "@/components/Avatar";
@@ -23,7 +22,6 @@ const CHAPTERS: { id: Chapter; label: string; title: string; sub: string; hint: 
 ];
 
 // The practice site, loaded only when the "Big screen" chapter is shown.
-const TryApp = dynamic(() => import("@/components/try/TryApp"), { ssr: false });
 
 // Laptops and up: the demo stays put while you scroll, and scrolling moves through the chapters.
 const wideQuery = "(min-width: 1024px)";
@@ -86,7 +84,7 @@ export default function LandingTry() {
             <div className="mx-auto w-full min-w-0 max-w-[880px]">
               {view === "big" ? (
                 <div className="rounded-[26px] bg-white p-2.5 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
-                  <ScaledApp width={1200} height={720} className="rounded-[18px]" />
+                  <ScaledApp width={1280} height={768} className="rounded-[18px]" />
                 </div>
               ) : (
                 <div className="mx-auto w-[320px] rounded-[46px] bg-white p-2.5 ring-1 ring-gray-200 shadow-[0_20px_50px_rgba(0,0,0,0.08)]">
@@ -153,9 +151,11 @@ export default function LandingTry() {
   );
 }
 
-// The practice site drawn at its real size (e.g. 1200 × 720 for a big screen, 390 wide for a phone),
-// then shrunk to fit the frame, so it shows the same layout people get on that device. Clicks still work.
+// The practice page in a frame of its real size (1280 × 768 for a big screen, 390 × 760 for a phone),
+// then shrunk to fit. A frame has its own screen width, so the page lays itself out exactly like it
+// does on that device, whatever size your browser window is. Clicks and scrolling still work.
 function ScaledApp({ width, height, className = "" }: { width: number; height: number; className?: string }) {
+  const { t: ui } = useLanguage();
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
   useEffect(() => {
@@ -168,9 +168,9 @@ function ScaledApp({ width, height, className = "" }: { width: number; height: n
   return (
     <div ref={box} className={`relative w-full overflow-hidden bg-paper ${className}`} style={{ height: height * scale }}>
       {/* Absolutely placed, so its real (big) width never stretches the page layout */}
-      <div className="absolute left-0 top-0" style={{ width, height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-        <TryApp embedded />
-      </div>
+      <iframe src="/try" title={ui("Practice page")} loading="lazy"
+        className="absolute left-0 top-0 border-0 bg-paper"
+        style={{ width, height, transform: `scale(${scale})`, transformOrigin: "top left" }} />
     </div>
   );
 }
