@@ -929,6 +929,7 @@ export const ko: Record<string, string> = {
   "The whole site, right here.": "사이트 전체를 여기서 바로.",
   "Click around. Nothing is saved.": "마음껏 눌러 보세요. 저장되지 않아요.",
   "Post, comment, report, join a game or find a time, all with sample people.": "샘플 사람들과 함께 글쓰기, 댓글, 신고, 경기 참가, 시간 맞추기를 해 보세요.",
+  "Practice page": "연습 페이지",
   "Practice mode: sample people, nothing is saved.": "연습 모드: 샘플 사람들이고, 아무것도 저장되지 않아요.",
   "This is practice mode. Join with your @bu.edu email to do it for real.": "연습 모드예요. BU 이메일로 가입하면 진짜로 쓸 수 있어요.",
   "Join": "가입",
