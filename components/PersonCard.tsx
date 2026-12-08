@@ -7,6 +7,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import Avatar from "@/components/Avatar";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useSupabase } from "@/lib/supabase/client";
+import Icon from "@/components/icons";
 
 type Friendship = { friendship_id: number; friend_id: string; username: string | null; status: "pending" | "accepted"; incoming: boolean };
 export type CardStatus = "signed-out" | "me" | "loading" | "none" | "sent" | "incoming" | "friends";
@@ -91,6 +92,7 @@ function PersonCard({ userId, name, onClose }: { userId: string; name: string | 
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4"
       onClick={(event) => { event.stopPropagation(); onClose(); }}>
       <PersonCardView userId={userId} name={name} username={friendship?.username ?? null} status={status} busy={busy} error={error}
+        messageHref={`/messages?with=${encodeURIComponent(userId)}`}
         onAdd={() => void add()}
         onAccept={() => id && void act(() => supabase.from("friendships").update({ status: "accepted" }).eq("id", id), "Could not accept.")}
         onRemove={() => id && void act(() => supabase.from("friendships").delete().eq("id", id), "Could not update.")}
@@ -102,9 +104,10 @@ function PersonCard({ userId, name, onClose }: { userId: string; name: string | 
 }
 
 // The card itself: photo, name, and one clear next step.
-export function PersonCardView({ userId, name, username, status, busy, error, onAdd, onAccept, onRemove, onChangePhoto, onClose }: {
+export function PersonCardView({ userId, name, username, status, busy, error, onAdd, onAccept, onRemove, onChangePhoto, onClose, messageHref }: {
   userId: string; name: string | null; username: string | null; status: CardStatus; busy: boolean; error: string;
   onAdd: () => void; onAccept: () => void; onRemove: () => void; onChangePhoto: () => void; onClose: () => void;
+  messageHref?: string;  // "Message" button (the practice page leaves it out)
 }) {
   const { t: ui } = useLanguage();
   const titleId = useId();
@@ -156,7 +159,14 @@ export function PersonCardView({ userId, name, username, status, busy, error, on
       <div className="flex justify-center"><Avatar name={shownName} userId={userId} size="lg" /></div>
       <h2 id={titleId} className="mt-3 text-xl font-extrabold tracking-tight">{shownName}</h2>
       {username && <p className="text-sm text-gray-500">@{username}</p>}
-      <div className="mt-5 space-y-2">{actions}</div>
+      <div className="mt-5 space-y-2">
+        {actions}
+        {messageHref && !["signed-out", "loading", "me"].includes(status) && (
+          <Link href={messageHref} onClick={onClose} className="btn-secondary w-full">
+            <Icon name="message" className="h-4 w-4" />{ui("Message")}
+          </Link>
+        )}
+      </div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{ui(error)}</p>}
     </div>
   );

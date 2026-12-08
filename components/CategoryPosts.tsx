@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/components/LanguageProvider";
 
+import Link from "next/link";
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
@@ -15,7 +16,13 @@ import Avatar from "./Avatar";
 import { PersonButton } from "./PersonCard";
 import PostImages from "./PostImages";
 import PostImagePicker, { type PendingImage } from "./PostImagePicker";
+import PostFiles from "./PostFiles";
+import PostFilePicker, { type PendingFile } from "./PostFilePicker";
+import HousingFilters, { dollars, useRentLabel, type RentRange } from "./HousingFilters";
+import HousingDetails, { findAddress, plannedDistance, type HousingDraft } from "./HousingDetails";
 import { IMAGE_BUCKET, MAX_IMAGE_BYTES, IMAGE_SIZE_ERROR } from "@/lib/post-images";
+import { FILE_BUCKET, FILE_SIZE_ERROR, MAX_FILE_BYTES, cleanFileName, type PostFile } from "@/lib/post-files";
+import { RENT_MAX, RENT_MIN, isRentFiltered, parseRent } from "@/lib/housing";
 import { timeAgo } from "@/lib/format";
 
 type Post = {
@@ -27,7 +34,17 @@ type Post = {
   tag: string | null;
   created_at: string;
   image_paths: string[];
+  // Added by later database updates; older databases simply don't send them.
+  files?: PostFile[] | null;
+  rent_usd?: number | null;
+  distance_mi?: number | null;
 };
+
+// A save failed because the database hasn't had the latest update yet.
+const NEEDS_DB_UPDATE = "This needs the latest database update. Please tell the site team.";
+function saveErrorMessage(error: { code?: string; message?: string }) {
+  return error.code === "PGRST204" || error.code === "42703" ? NEEDS_DB_UPDATE : null;
+}
 
 export default function CategoryPosts({ slug }: { slug: CategorySlug }) {
   const { t: ui } = useLanguage();
@@ -67,6 +84,10 @@ function SignedInPosts({ slug, userId, authorName }: {
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState("");
   const [editor, setEditor] = useState<Post | "new" | null>(null);
+  // Housing only: rent range and "within … miles of campus".
+  const [rent, setRent] = useState<RentRange>([RENT_MIN, RENT_MAX]);
+  const [radius, setRadius] = useState<number | null>(null);
+  const rentLabel = useRentLabel();
   const pageSize = 20;
   // Posts this person reported are hidden for them.
   const [reported, setReported] = useState<Set<number>>(new Set());
@@ -120,12 +141,10 @@ function SignedInPosts({ slug, userId, authorName }: {
     async function load() {
       try {
 
+// "*": newer columns (PDFs, rent, distance) come along once the database has them.
 let query = supabase
   .from("posts")
-  .select(
-    "id,author_id,author_name,title,body,tag,created_at,image_paths",
-    { count: "exact" }
-  )
+  .select("*", { count: "exact" })
   .eq("category", slug);
 
 const listed = FILTERS[slug].allOptions ?? FILTERS[slug].options;
@@ -150,6 +169,12 @@ if (isCollege && !major && !extra) {
   const escaped = filter.replace(/[\\%_]/g, "\\$&");
   query = query.ilike("tag", `%${escaped}%`);
 }
+if (slug === "housing") {
+  // Comparing with an empty rent or distance is never true, so posts without one drop out.
+  if (rent[0] > RENT_MIN) query = query.gte("rent_usd", rent[0]);
+  if (rent[1] < RENT_MAX) query = query.lte("rent_usd", rent[1]);
+  if (radius !== null) query = query.lte("distance_mi", radius);
+}
 
 const { data, count, error } = await query
   .order("created_at", { ascending: false })
@@ -170,7 +195,7 @@ const { data, count, error } = await query
     }
     void load();
     return () => abort.abort();
-  }, [supabase, slug, page, revision, filter]);
+  }, [supabase, slug, page, revision, filter, rent, radius]);
 
   function refresh() {
     setLoading(true);
@@ -188,12 +213,44 @@ const { data, count, error } = await query
     setPage(0);
     setFilter(next);
   }
+
+  function pickRent(next: RentRange) {
+    if (next[0] === rent[0] && next[1] === rent[1]) return;
+    setLoading(true);
+    setPage(0);
+    setRent(next);
+  }
+
+  function pickRadius(next: number | null) {
+    if (next === radius) return;
+    setLoading(true);
+    setPage(0);
+    setRadius(next);
+  }
+
+  function resetHousing() {
+    pickRent([RENT_MIN, RENT_MAX]);
+    pickRadius(null);
+  }
+
+  const housingActive = slug === "housing" && (isRentFiltered(rent) || radius !== null);
+  const filterSummary = [
+    filter,
+    slug === "housing" && isRentFiltered(rent) ? rentLabel(rent) : "",
+    slug === "housing" && radius !== null ? ui("Within {0} mi", { 0: radius }) : "",
+  ].filter(Boolean).join(", ");
+  const housingFilters = slug === "housing" ? (
+    <div className="border-t border-gray-100 pt-4">
+      <HousingFilters rent={rent} radius={radius} onRent={pickRent} onRadius={pickRadius} />
+    </div>
+  ) : null;
   const label = { academics: "Academics", sports: "Sports", housing: "Housing" }[slug];
 
   const filterPanel = (
     <section className="card space-y-4 p-5" aria-label={ui("More filters")}>
       <h2 className="section-title">{ui("Narrow it down")}</h2>
       <CategoryFilters slug={slug} value={filter} onChange={pickFilter} />
+      {housingFilters}
     </section>
   );
 
@@ -204,9 +261,9 @@ const { data, count, error } = await query
 
         {/* Phones/tablets: the detailed filters fold into a disclosure */}
         <details className="card p-0 xl:hidden [&[open]]:p-5">
-          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">{ui("More filters")}{filter && <span className="font-normal text-gray-500">: {filter}</span>}
+          <summary className="cursor-pointer list-none px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">{ui("More filters")}{filterSummary && <span className="font-normal text-gray-500">: {filterSummary}</span>}
           </summary>
-          <div className="mt-2"><CategoryFilters slug={slug} value={filter} onChange={pickFilter} /></div>
+          <div className="mt-2 space-y-4"><CategoryFilters slug={slug} value={filter} onChange={pickFilter} />{housingFilters}</div>
         </details>
         {filter && <div className="xl:hidden"><FollowButton category={slug} filter={filter} /></div>}
 
@@ -242,6 +299,12 @@ const { data, count, error } = await query
           </div>
           {loading ? <p role="status" className="muted px-1 py-6">{ui("Loading posts…")}</p> : loadError ? (
             <p role="alert" className="px-1 text-danger">{ui(loadError)} <button onClick={refresh} className="underline">{ui("Retry")}</button></p>
+          ) : posts.length === 0 && housingActive ? (
+            <div className="card px-6 py-12 text-center">
+              <p className="font-semibold">{ui("No posts match these filters")}</p>
+              <p className="muted mt-1">{ui("Try a wider price range or distance.")}</p>
+              <button type="button" onClick={resetHousing} className="btn-secondary mt-4">{ui("Reset price and distance")}</button>
+            </div>
           ) : posts.length === 0 ? (
             <div className="card px-6 py-12 text-center">
               <p className="font-semibold">{filter ? ui("Nothing in {0} yet", { 0: filter }) : ui("Nothing here yet")}</p>
@@ -270,11 +333,27 @@ const { data, count, error } = await query
                           <ReportButton postId={post.id} onReported={hideReported} />
                         )}
                       </div>
-                      {post.tag && <p className="mt-1"><span className="tag">{post.tag}</span></p>}
+                      {(post.tag || post.rent_usd != null || post.distance_mi != null) && (
+                        <p className="mt-1 flex flex-wrap gap-1.5">
+                          {post.tag && <span className="tag">{post.tag}</span>}
+                          {post.rent_usd != null && <span className="tag">{ui("{0}/mo", { 0: dollars(post.rent_usd, locale) })}</span>}
+                          {post.distance_mi != null && (
+                            <span className="tag"><Icon name="pin" className="h-3 w-3" />{Number(post.distance_mi) === 0
+                              ? ui("On campus") : ui("{0} mi from campus", { 0: Number(post.distance_mi) })}</span>
+                          )}
+                        </p>
+                      )}
                       <h3 className="mt-2 break-words text-[17px] font-bold leading-snug">{post.title}</h3>
                       <p className="mt-1 break-words whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700">{post.body}</p>
-                      <PostImages paths={post.image_paths} />
-                      <PostComments postId={post.id} userId={userId} authorName={authorName} postAuthorId={post.author_id} postAuthorName={post.author_name} />
+                      <PostImages paths={post.image_paths ?? []} />
+                      <PostFiles files={post.files} />
+                      <PostComments postId={post.id} userId={userId} authorName={authorName} postAuthorId={post.author_id} postAuthorName={post.author_name}
+                        actions={post.author_id !== userId && (
+                          <Link href={`/messages?with=${encodeURIComponent(post.author_id)}`}
+                            className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-ink">
+                            <Icon name="message" className="h-[18px] w-[18px]" />{ui("Message")}
+                          </Link>
+                        )} />
                     </div>
                   </article>
                 </li>
@@ -323,6 +402,13 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
   const [imagePaths, setImagePaths] = useState<string[]>(post?.image_paths ?? []);
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const uploads = useRef(new Map<string, string>());
+  const [files, setFiles] = useState<PostFile[]>(Array.isArray(post?.files) ? post.files : []);
+  const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
+  const fileUploads = useRef(new Map<string, string>());
+  const [tagValue, setTagValue] = useState(post?.tag ?? "");
+  const [housing, setHousing] = useState<HousingDraft>({
+    rent: post?.rent_usd != null ? String(post.rent_usd) : "", address: "", found: null,
+  });
   const [error, setError] = useState("");
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -331,6 +417,7 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
     const fields = new FormData(event.currentTarget);
     const title = String(fields.get("title")).trim();
     const body = String(fields.get("body")).trim();
+    const tag = String(fields.get("tag") ?? "").trim();
     if (!title || !body) {
       setError("Enter a title and body.");
       return;
@@ -338,6 +425,19 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
     setSaving(true);
     setError("");
     try {
+      // Housing: check the rent and work out the distance before uploading anything.
+      let housingValues: { rent_usd: number | null; distance_mi: number | null } | null = null;
+      if (slug === "housing") {
+        const rentUsd = parseRent(housing.rent);
+        const plan = plannedDistance(housing, tag, post);
+        let miles = plan.miles;
+        if (plan.source === "unchecked") {
+          const found = await findAddress(housing.address.trim());
+          setHousing((current) => ({ ...current, found }));
+          miles = found.miles;
+        }
+        housingValues = { rent_usd: rentUsd, distance_mi: miles };
+      }
       const uploaded: string[] = [];
       for (const image of pendingImages) {
         if (image.file.size > MAX_IMAGE_BYTES) throw new Error(IMAGE_SIZE_ERROR);
@@ -354,13 +454,32 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
         }
         uploaded.push(uploadedPath);
       }
-      const values = { title, body, tag: String(fields.get("tag")).trim() || null,
+      const uploadedFiles: PostFile[] = [];
+      for (const item of pendingFiles) {
+        if (item.file.size > MAX_FILE_BYTES) throw new Error(FILE_SIZE_ERROR);
+        let path = fileUploads.current.get(item.id);
+        if (!path) {
+          const next = `${userId}/${crypto.randomUUID()}.pdf`;
+          const { error: uploadError } = await supabase.storage.from(FILE_BUCKET).upload(next, item.file, {
+            contentType: "application/pdf", upsert: false,
+          });
+          if (uploadError) throw new Error("PDF upload failed. Check your connection and try again.");
+          path = next;
+          fileUploads.current.set(item.id, next);
+        }
+        uploadedFiles.push({ path, name: cleanFileName(item.file.name), size: item.file.size });
+      }
+      const values: Record<string, unknown> = { title, body, tag: tag || null,
         image_paths: [...imagePaths, ...uploaded] };
+      // Newer columns are only sent when used, so other posts still save on an older database.
+      const allFiles = [...files, ...uploadedFiles];
+      if (allFiles.length || post?.files?.length) values.files = allFiles;
+      if (housingValues) Object.assign(values, housingValues);
       const query = post
         ? supabase.from("posts").update(values).eq("id", post.id).eq("author_id", userId).eq("category", slug)
         : supabase.from("posts").insert({ ...values, category: slug, author_name: authorName });
       const { data: saved, error: saveError } = await query.select("id").single();
-      if (saveError) throw saveError;
+      if (saveError) throw saveErrorMessage(saveError) ? new Error(NEEDS_DB_UPDATE) : saveError;
       if (!post) {
         // New post: email people who follow a matching filter. Doesn't block posting.
         void fetch("/api/notify-followers", {
@@ -388,12 +507,17 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
         {slug === "academics" ? (
           <AcademicPicker initial={post?.tag ?? ""} inputClass={inputClass} />
         ) : (
-          <TagPicker slug={slug} label={ui(tagLabel)} initial={post?.tag ?? ""} inputClass={inputClass} />
+          <TagPicker slug={slug} label={ui(tagLabel)} initial={post?.tag ?? ""} inputClass={inputClass} onValue={setTagValue} />
+        )}
+        {slug === "housing" && (
+          <HousingDetails draft={housing} onChange={setHousing} tag={tagValue} saved={post} disabled={saving || processing} />
         )}
         <label className="block text-sm font-medium">{ui("Body")}<textarea name="body" required rows={6} maxLength={20000} defaultValue={post?.body} className={inputClass} />
         </label>
         <PostImagePicker existing={imagePaths} pending={pendingImages} onExistingChange={setImagePaths}
           onPendingChange={setPendingImages} busy={processing || saving} onBusyChange={setProcessing} />
+        <PostFilePicker existing={files} pending={pendingFiles} onExistingChange={setFiles}
+          onPendingChange={setPendingFiles} busy={processing || saving} />
         <div className="flex gap-3">
           <button type="submit" className="btn-primary">
             {saving ? ui("Saving…") : post ? ui("Save changes") : ui("Publish post")}
@@ -409,23 +533,25 @@ function PostEditor({ slug, userId, authorName, post, onSaved, onCancel }: {
 
 // Sports and Housing: pick the sport / neighborhood from a fixed list, so the
 // filter buttons find the post. "Other" opens a box to type a new one.
-function TagPicker({ slug, label, initial, inputClass }: {
+function TagPicker({ slug, label, initial, inputClass, onValue }: {
   slug: "sports" | "housing";
   label: string;
   initial: string;
   inputClass: string;
+  onValue?: (value: string) => void;  // the saved value, whenever it changes
 }) {
   const { t: ui } = useLanguage();
   const options: readonly string[] = FILTERS[slug].allOptions ?? FILTERS[slug].options;
   const startsListed = initial === "" || options.includes(initial);
   const [choice, setChoice] = useState(startsListed ? initial : "Other");
   const [custom, setCustom] = useState(startsListed ? "" : initial);
-  const value = choice === "Other" ? custom.trim() || "Other" : choice;
+  const valueOf = (nextChoice: string, nextCustom: string) => nextChoice === "Other" ? nextCustom.trim() || "Other" : nextChoice;
+  const value = valueOf(choice, custom);
 
   return (
     <div className="space-y-2">
       <label className="block text-sm font-medium">{ui(label)}
-        <select required value={choice} onChange={(event) => setChoice(event.target.value)}
+        <select required value={choice} onChange={(event) => { setChoice(event.target.value); onValue?.(valueOf(event.target.value, custom)); }}
           className={inputClass}>
           <option value="" disabled>{ui("Choose ")}{slug === "sports" ? ui("a sport") : ui("a neighborhood")}</option>
           {options.map((option) => <option key={option} value={option}>{ui(option)}</option>)}
@@ -433,7 +559,7 @@ function TagPicker({ slug, label, initial, inputClass }: {
       </label>
       {choice === "Other" && (
         <label className="block text-sm">
-          {slug === "sports" ? ui("Which sport?") : ui("Which neighborhood?")}{ui("(optional)")}<input value={custom} maxLength={100} onChange={(event) => setCustom(event.target.value)}
+          {slug === "sports" ? ui("Which sport?") : ui("Which neighborhood?")}{ui("(optional)")}<input value={custom} maxLength={100} onChange={(event) => { setCustom(event.target.value); onValue?.(valueOf(choice, event.target.value)); }}
             placeholder={slug === "sports" ? ui("e.g. Table tennis") : ui("e.g. Somerville")} className={inputClass} />
         </label>
       )}
