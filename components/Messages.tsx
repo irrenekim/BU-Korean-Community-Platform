@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { SignInButton, useSession } from "@clerk/nextjs";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useSupabase } from "@/lib/supabase/client";
@@ -20,6 +21,7 @@ type Conversation = {
 };
 type Message = { id: number; sender_id: string; recipient_id: string; body: string; created_at: string; read_at: string | null };
 type DbError = { code?: string; message?: string } | null;
+type Person = { user_id: string; name: string | null; username: string | null };
 
 const COLUMNS = "id,sender_id,recipient_id,body,created_at,read_at";
 const NOT_SET_UP = "Messages aren't set up yet (run the new database file).";
@@ -110,19 +112,29 @@ function Inbox({ userId }: { userId: string }) {
   }, [supabase, revision]);
 
   const open = conversations?.find((conversation) => conversation.other_id === openId);
+  // "New message": pick a friend (or anyone by @username). With no chats yet, it's shown right away.
+  const [composing, setComposing] = useState(false);
+  const empty = conversations !== null && conversations.length === 0;
+  const picking = composing || empty;
 
   return (
     <div className="card grid h-[calc(100dvh-16rem)] min-h-[440px] grid-cols-1 overflow-hidden md:grid-cols-[300px_minmax(0,1fr)] lg:h-[calc(100dvh-12rem)]">
       {/* Conversation list (on phones, hidden while a conversation is open) */}
       <aside aria-label={ui("Conversations")} className={`${openId ? "hidden md:flex" : "flex"} min-h-0 flex-col border-gray-100 md:border-r`}>
+        <div className="flex min-h-[52px] items-center justify-between gap-2 border-b border-gray-100 px-4 py-2">
+          <h2 className="section-title">{composing ? ui("New message") : ui("Chats")}</h2>
+          {!empty && conversations !== null && (
+            <button type="button" onClick={() => setComposing((value) => !value)}
+              className="btn-ghost py-1.5 text-sm">
+              {composing ? ui("Cancel") : <><Icon name="write" className="h-4 w-4" />{ui("New message")}</>}
+            </button>
+          )}
+        </div>
         {error && <p role="alert" className="m-3 rounded-xl bg-gray-50 px-3 py-2 text-sm text-danger">{ui(error)}</p>}
         {conversations === null ? (
           <p role="status" className="muted p-4">{ui("Loading…")}</p>
-        ) : conversations.length === 0 ? (
-          <div className="px-5 py-10 text-center">
-            <p className="font-semibold">{ui("No messages yet")}</p>
-            <p className="muted mt-1">{ui("Tap someone's name or photo on a post, then choose Message.")}</p>
-          </div>
+        ) : picking ? (
+          <NewMessage userId={userId} intro={empty} onPick={(id) => { setComposing(false); openConversation(id); }} />
         ) : (
           <ul className="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto">
             {conversations.map((conversation) => {
@@ -173,6 +185,98 @@ function Inbox({ userId }: { userId: string }) {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+// Start a chat: your friends (from Plans), filtered as you type, or anyone by exact @username.
+function NewMessage({ userId, intro, onPick }: { userId: string; intro: boolean; onPick: (id: string) => void }) {
+  const { t: ui } = useLanguage();
+  const supabase = useSupabase();
+  const searchId = useId();
+  const [friends, setFriends] = useState<Person[] | null>(null);
+  const [query, setQuery] = useState("");
+  // undefined: not searched yet; null: nobody has that username
+  const [found, setFound] = useState<Person | null | undefined>(undefined);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    void supabase.rpc("my_friends").then(({ data }: { data: unknown }) => {
+      if (!alive) return;
+      const rows = (data ?? []) as { friend_id: string; username: string | null; display_name: string | null; status: string }[];
+      setFriends(rows.filter((row) => row.status === "accepted")
+        .map((row) => ({ user_id: row.friend_id, name: row.display_name, username: row.username })));
+    });
+    return () => { alive = false; };
+  }, [supabase]);
+
+  async function search(event: FormEvent) {
+    event.preventDefault();
+    const handle = query.trim().toLowerCase().replace(/^@/, "");
+    if (!handle) return;
+    setSearching(true);
+    const { data } = await supabase.rpc("find_user_by_username", { p_username: handle });
+    setSearching(false);
+    const row = ((data ?? []) as { user_id: string; username: string | null; display_name: string | null }[])[0];
+    setFound(row ? { user_id: row.user_id, name: row.display_name, username: row.username } : null);
+  }
+
+  const needle = query.trim().toLowerCase().replace(/^@/, "");
+  const shown = (friends ?? []).filter((friend) => !needle
+    || (friend.name ?? "").toLowerCase().includes(needle) || (friend.username ?? "").toLowerCase().includes(needle));
+
+  const row = (person: Person) => (
+    <li key={person.user_id}>
+      <button type="button" onClick={() => onPick(person.user_id)}
+        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-gray-50">
+        <Avatar name={person.name || person.username} userId={person.user_id} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{person.name || person.username || ui("BU student")}</span>
+          {person.username && <span className="block truncate text-xs text-gray-500">@{person.username}</span>}
+        </span>
+        <Icon name="message" className="h-4 w-4 shrink-0 text-gray-400" />
+      </button>
+    </li>
+  );
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      {intro && (
+        <div className="px-4 pt-4">
+          <p className="font-semibold">{ui("No messages yet")}</p>
+          <p className="muted mt-0.5">{ui("Pick a friend to start a chat.")}</p>
+        </div>
+      )}
+      <form onSubmit={(event) => void search(event)} className="flex items-center gap-2 p-3">
+        <label htmlFor={searchId} className="sr-only">{ui("Search your friends or find someone by @username")}</label>
+        <input id={searchId} value={query} maxLength={40} autoComplete="off" placeholder={ui("Name or @username")}
+          onChange={(event) => { setQuery(event.target.value); setFound(undefined); }}
+          className="min-w-0 flex-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-2 text-sm text-ink placeholder:text-gray-400 focus:border-brand focus:bg-white focus:outline-none" />
+        <button type="submit" disabled={searching || !needle} className="btn-secondary shrink-0 py-2">{ui("Find")}</button>
+      </form>
+      {found !== undefined && (
+        found === null ? (
+          <p className="muted px-4 pb-2">{ui("No one has that username.")}</p>
+        ) : found.user_id === userId ? (
+          <p className="muted px-4 pb-2">{ui("That's you.")}</p>
+        ) : (
+          <ul className="pb-1">{row(found)}</ul>
+        )
+      )}
+      <p className="px-4 pb-1 pt-1 text-xs font-semibold text-gray-500">{ui("Friends")}</p>
+      {friends === null ? (
+        <p role="status" className="muted px-4 py-2">{ui("Loading…")}</p>
+      ) : friends.length === 0 ? (
+        <p className="muted px-4 py-2">
+          {ui("No friends yet. Add friends in Plans, or type someone's @username above.")}{" "}
+          <Link href="/plans#friends" className="link">{ui("Add friends")}</Link>
+        </p>
+      ) : shown.length === 0 ? (
+        <p className="muted px-4 py-2">{ui("No friends match. Press Find to look up that @username.")}</p>
+      ) : (
+        <ul className="pb-2">{shown.map(row)}</ul>
+      )}
     </div>
   );
 }
@@ -341,7 +445,7 @@ function Thread({ userId, otherId, knownName, onChanged }: {
         ) : messages.length === 0 ? (
           <div className="grid h-full place-items-center text-center">
             <div>
-              <Avatar name={shownName} userId={otherId} size="lg" />
+              <div className="flex justify-center"><Avatar name={shownName} userId={otherId} size="lg" /></div>
               <p className="mt-3 font-semibold">{ui("Say hi to {0}", { 0: shownName })}</p>
               <p className="muted mt-1">{ui("Messages are private: only the two of you can read them.")}</p>
             </div>
