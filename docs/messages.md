@@ -4,6 +4,9 @@ Private one-to-one chats between BU students, at `/messages`.
 
 ## Where to start a chat
 
+- **New message** on the Messages page: pick a friend, or type someone's @username and press Find
+  (with no chats yet, your friends are listed right away)
+- **Message** next to each friend in Plans → Friends
 - **Message** next to Comment on someone else's post
 - **Message** on anyone's profile card (tap their photo or name)
 - Messages in the left menu (big screens) or the paper-plane icon at the top

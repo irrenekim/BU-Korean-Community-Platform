@@ -4,7 +4,9 @@ import { useLanguage } from "@/components/LanguageProvider";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSupabase } from "@/lib/supabase/client";
+import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import Icon from "@/components/icons";
 import type { Friend } from "./usePlans";
 
 const MAX_CHANGES = 3;
@@ -239,6 +241,9 @@ export default function FriendsPanel({ friends, username, myName, onChange }: {
                   <Avatar name={f.display_name || f.username} userId={f.friend_id} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{f.display_name || f.username || ui("BU student")}</span>
                     {f.username && <span className="text-sm text-gray-500">@{f.username}</span>}</span>
+                  <Link href={`/messages?with=${encodeURIComponent(f.friend_id)}`} className="btn-secondary px-3 py-1.5 text-sm">
+                    <Icon name="message" className="h-4 w-4" />{ui("Message")}
+                  </Link>
                   <button type="button" onClick={() => void remove(f.friendship_id, ui("Remove @{0} from your friends?", {0: f.username ?? ""}))}
                     className="btn-ghost text-sm">{ui("Remove")}</button>
                 </li>
