@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/components/LanguageProvider";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSupabase } from "@/lib/supabase/client";
 import Avatar from "./Avatar";
 import { PersonButton } from "./PersonCard";
@@ -38,12 +38,13 @@ const COLUMNS: Record<Features, string> = {
   basic: "id,author_id,author_name,body,created_at",
 };
 
-export default function PostComments({ postId, userId, authorName, postAuthorId, postAuthorName }: {
+export default function PostComments({ postId, userId, authorName, postAuthorId, postAuthorName, actions }: {
   postId: number;
   userId: string;
   authorName: string;
   postAuthorId: string;
   postAuthorName: string | null;
+  actions?: ReactNode;  // more buttons next to "Comment", e.g. "Message"
 }) {
   const { t: ui, language, locale } = useLanguage();
   const supabase = useSupabase();
@@ -225,12 +226,15 @@ export default function PostComments({ postId, userId, authorName, postAuthorId,
 
   return (
     <div className="mt-2">
-      <button type="button" aria-expanded={open} aria-controls={`comments-${postId}`}
-        className="-ml-2 inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-ink"
-        onClick={() => setOpen(!open)}>
-        <Icon name="comment" className="h-[18px] w-[18px]" />
-        {open ? ui("Hide comments") : total ? ui("{0} comments", {0: total}) : ui("Comment")}
-      </button>
+      <div className="-ml-2 flex flex-wrap items-center gap-1">
+        <button type="button" aria-expanded={open} aria-controls={`comments-${postId}`}
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-gray-500 hover:bg-gray-100 hover:text-ink"
+          onClick={() => setOpen(!open)}>
+          <Icon name="comment" className="h-[18px] w-[18px]" />
+          {open ? ui("Hide comments") : total ? ui("{0} comments", {0: total}) : ui("Comment")}
+        </button>
+        {actions}
+      </div>
       {open && (
         <section id={`comments-${postId}`} aria-label={ui("Comments")} className="mt-4 space-y-4">
           {loadError ? (

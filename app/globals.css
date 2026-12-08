@@ -115,3 +115,30 @@ body {
   background-color: var(--color-white);
   box-shadow: inset 3px 0 0 var(--color-brand), 0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px var(--color-gray-200);
 }
+
+/* Two-handle slider (Housing rent): two range inputs share one track.
+   The inputs ignore clicks except on their handles, so both handles can be grabbed. */
+.range-pair { position: relative; height: 28px; }
+.range-pair .range-track,
+.range-pair .range-fill { position: absolute; top: 50%; height: 4px; border-radius: 9999px; transform: translateY(-50%); }
+.range-pair .range-track { left: 11px; right: 11px; background: var(--color-gray-200); }
+.range-pair .range-fill { background: var(--color-brand); }
+.range-pair input[type="range"] {
+  position: absolute; inset: 0; width: 100%; height: 28px; margin: 0;
+  background: transparent; pointer-events: none; appearance: none; -webkit-appearance: none;
+}
+.range-pair input[type="range"]:focus { outline: none; }
+.range-pair input[type="range"]::-webkit-slider-runnable-track { height: 28px; background: transparent; }
+.range-pair input[type="range"]::-moz-range-track { background: transparent; }
+.range-pair input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; pointer-events: auto; cursor: grab;
+  width: 22px; height: 22px; margin-top: 3px; border-radius: 9999px;
+  background: var(--color-white); border: 2px solid var(--color-brand); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+.range-pair input[type="range"]::-moz-range-thumb {
+  pointer-events: auto; cursor: grab; width: 18px; height: 18px; border-radius: 9999px;
+  background: var(--color-white); border: 2px solid var(--color-brand); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+.range-pair input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.range-pair input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.range-pair input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }

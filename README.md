@@ -10,11 +10,13 @@ Community site for Korean students at Boston University: study groups, pickup ga
 - **Home**: feed of recent posts from every board
 - **Academics**: posts tagged by college, major, and course (e.g. CAS · Economics · EC 101), with filters
 - **Sports**: games and events with RSVPs, player limits with a waitlist once full, D-day countdowns, and add-to-calendar (Google, Apple, Outlook)
-- **Housing**: roommates, sublets, and listings, tagged and filtered by neighborhood
+- **Housing**: roommates, sublets, and listings, filtered by neighborhood, rent (a price-range slider), and distance from campus
 - **Plans**: your weekly schedule ("My week"), **Find a time** to pick a slot that works for you and your friends (no group-chat polls), and adding friends by @username or invite link. Your schedule shows to friends as "busy" and hides class details unless you choose to show them
 - **Me**: phone number, email alerts on/off, the list of what you follow, and withdrawing your own posts
 - **Follow** any filter (a course, a major, Soccer, Allston...) and get an email when a matching post goes up
 - **Replies** on posts, public or private
+- **Messages**: private 1:1 chats with other BU students, with unread counts, "Seen", and blocking
+- **Photos and PDFs** on posts (up to 5 photos and 3 PDFs, only visible to signed-in BU students)
 - **Report** button on posts (a reported post is hidden for the person who reported it)
 - **Feedback** link on every page
 - **Display**: light, dark, or match device, with five color themes (Mono, BU Red, Indigo, Jade, Rose)
@@ -86,7 +88,7 @@ Clerk development mode works on any URL, so there are no redirect URLs to set up
  
 1. **Authentication > Sign In / Providers > Third-Party Auth > Add provider > Clerk**: paste the Clerk domain
 2. **SQL Editor > New query**: paste `supabase/schema.sql` and run it once (it stops if the tables already exist)
-3. Run every file in `supabase/migrations/` in filename order. These add follows, polls, friends and schedules, reports, and feedback
+3. Run every file in `supabase/migrations/` in filename order. These add follows, polls, friends and schedules, reports, feedback, photos and PDFs, housing rent and distance, and direct messages
 4. **Project Settings > API Keys**: copy the project URL and publishable key
  
 ### Resend
@@ -126,6 +128,8 @@ In **Supabase > Table Editor**:
  
 ```
 app/            pages (one folder per route), plus app/api/notify-followers for emails
+                and app/api/housing/distance for "how far from campus" (see docs/)
+docs/           how photos, PDFs, housing filters and messages work
 components/     Navbar, CategoryPosts, CategoryFilters, PostComments, ReportButton, etc.
 lib/            categories, academics, i18n, supabase client
 supabase/       schema.sql and migrations

@@ -16,6 +16,9 @@ const paths = {
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-13v4.5l3 2",
   lock: "M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 1 1 8 0v4",
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  // Paper plane: direct messages
+  message: "M21.5 2.5 10.6 13.4M21.5 2.5 14.7 21.5l-4.1-8.1-8.1-4.1z",
+  back: "M15 18 9 12l6-6",
 } as const;
 
 export type IconName = keyof typeof paths;

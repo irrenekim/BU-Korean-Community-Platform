@@ -9,6 +9,7 @@ import { Show, SignInButton, SignUpButton, UserButton, useSession } from "@clerk
 import AdminFeedbackLink from "./AdminFeedbackLink";
 import LogoMark from "@/components/LogoMark";
 import Icon, { type IconName } from "./icons";
+import { useUnreadMessages } from "./useUnreadMessages";
 
 // The app frame around every page:
 // big screens get a menu on the left; phones get a top bar and tabs at the bottom.
@@ -43,6 +44,8 @@ function MemberShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   // Remember which page they were on, so the form can pre-pick it.
   const feedbackHref = pathname.startsWith("/feedback") ? "/feedback" : `/feedback?from=${encodeURIComponent(pathname)}`;
+  const unread = useUnreadMessages();
+  const unreadLabel = unread > 99 ? "99+" : String(unread);
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[1260px]">
@@ -50,8 +53,10 @@ function MemberShell({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col gap-6 border-r border-gray-200 px-5 py-6 lg:flex">
         <Logo />
         <nav aria-label={ui("Main")} className="flex flex-col gap-1">
-          {[...links, { href: "/settings", label: "My settings", icon: "settings" as const }].map((link) => {
+          {[...links, { href: "/messages", label: "Messages", icon: "message" as const },
+            { href: "/settings", label: "My settings", icon: "settings" as const }].map((link) => {
             const active = isActive(pathname, link.href);
+            const badge = link.href === "/messages" && unread > 0;
             return (
               <Link key={link.href} href={link.href} aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition ${
@@ -59,6 +64,11 @@ function MemberShell({ children }: { children: ReactNode }) {
                 }`}>
                 <Icon name={link.icon} className={`h-[22px] w-[22px] ${active ? "text-brand" : ""}`} />
                 {ui(link.label)}
+                {badge && (
+                  <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand">
+                    {unreadLabel}<span className="sr-only"> {ui("unread")}</span>
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -91,6 +101,12 @@ function MemberShell({ children }: { children: ReactNode }) {
           <Logo />
           <div className="flex items-center gap-2">
             <AdminFeedbackLink compact />
+            <Link href="/messages" aria-label={unread > 0 ? ui("Messages, {0} unread", { 0: unreadLabel }) : ui("Messages")} title={ui("Messages")}
+              aria-current={pathname.startsWith("/messages") ? "page" : undefined}
+              className={`relative grid h-9 w-9 place-items-center rounded-full ${pathname.startsWith("/messages") ? "bg-white text-brand ring-1 ring-gray-200" : "text-gray-600 hover:bg-white"}`}>
+              <Icon name="message" className="h-[22px] w-[22px]" />
+              {unread > 0 && <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-paper" aria-hidden />}
+            </Link>
             <Link href={feedbackHref} aria-label={ui("Send feedback")} title={ui("Send feedback")}
               className={`grid h-9 w-9 place-items-center rounded-full ${pathname.startsWith("/feedback") ? "bg-white text-brand ring-1 ring-gray-200" : "text-gray-600 hover:bg-white"}`}>
               <Icon name="feedback" className="h-[22px] w-[22px]" />
